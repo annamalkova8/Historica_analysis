@@ -52,9 +52,9 @@ http.createServer(async (req, res) => {
     const dir = process.env.MQ_OUT_DIR || '/Volumes/T7/AI_HISTORICA/Archive/anna/DEV/MAP_EVALUATOR/maps_evaluator/map_score_service/out_c';
     const files = [];
     const walk = (d, base, depth) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name.startsWith('.') || /^(cache|__pycache__|shots|node_modules)$/i.test(e.name)) continue;
+      if (e.name.startsWith('.') || /^(cache|__pycache__|shots|node_modules|_c_maps)$/i.test(e.name)) continue;
       const f = path.join(d, e.name);
-      if (e.isDirectory()) { if (depth < 2) walk(f, base + e.name + '/', depth + 1); }
+      if (e.isDirectory()) { if (depth < 3) walk(f, base + e.name + '/', depth + 1); }
       else if (/\.json$/i.test(e.name)) files.push({ path: base + e.name, text: fs.readFileSync(f, 'utf8'), mtime: fs.statSync(f).mtimeMs });
     } };
     try { walk(dir, '', 0); } catch (e) { res.statusCode = 404; return res.end(JSON.stringify({ error: String(e.message) })); }

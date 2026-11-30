@@ -549,7 +549,7 @@ const isBlockedComm=x=>COMM_BLOCK_RE.test(String(x.url||''))||/discord|slack/i.t
 function migrateComms(){let ch=false;const n=(S.comms||[]).length;S.comms=(S.comms||[]).filter(x=>!isBlockedComm(x));if(S.comms.length!==n)ch=true;(S.comms||[]).forEach(x=>{if(!x.hidden&&(/reddit/i.test(x.platform||'')||/reddit\.com/i.test(x.url||''))){x.hidden=true;x.isNew=false;x.hiddenAt=new Date().toISOString().slice(0,10);ch=true}});return ch}
 /** Saved Map quality rows from older loads may carry raw folder years (301, 1401, −1900…): put them in their period and merge duplicates (newest wins) */
 function migrateMapq(){const I=S.mapqIn||[];let ch=false;const m=new Map();
- I.forEach(x=>{const p=mqCentury(+x.period);if(Number.isFinite(p)&&p!==x.period){x.period=p;ch=true}const k=x.zone+'|'+x.period,o=m.get(k);if(!o)m.set(k,x);else{ch=true;if(String(x.date||'')>String(o.date||''))m.set(k,x)}});
+ I.forEach(x=>{if(!x.group){x.group=mqGroupOf(x.zone)||x.zone;ch=true}const p=mqCentury(+x.period);if(Number.isFinite(p)&&p!==x.period){x.period=p;ch=true}const k=x.zone+'|'+x.period,o=m.get(k);if(!o)m.set(k,x);else{ch=true;if(String(x.date||'')>String(o.date||''))m.set(k,x)}});
  if(m.size!==I.length){S.mapqIn=[...m.values()];ch=true}return ch}
 function migrateTesters(){let ch=false;S.testers.forEach(t=>{if(t.reg===undefined){t.reg='No';ch=true}});S.testers.forEach(t=>{if(t.ext==='confluence'&&!t.fbReset){t.fbReset=true;ch=true}}); // stamp only: Feedback typed by hand must never be cleared // feedback is filled in by hand now, not taken from Confluence
  S.testers.forEach(t=>{if(t.iv===undefined){t.iv=t.fb==='Interview'||t.fb==='Both'?'Yes':'No';if(t.fb==='Interview')t.fb='None';else if(t.fb==='Both')t.fb='Google Form';ch=true}
@@ -889,11 +889,11 @@ const mqIdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('historica_hub',1);
 const mqGet=async k=>{try{const d=await mqIdb();return await new Promise(ok=>{const q=d.transaction('h').objectStore('h').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}};
 const mqSet=async(k,v)=>{try{const d=await mqIdb();await new Promise(ok=>{const t=d.transaction('h','readwrite');t.objectStore('h').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}};
 const mqLast=id=>{try{return localStorage.getItem('mq_last_'+id)||''}catch(e){return ''}};
-/** Collect .json files (path + reader) from a directory handle, 3 levels deep, skipping hidden/cache folders. */
-async function mqWalk(h,base='',depth=0,out=[]){for await(const [name,e] of h.entries()){if(name.startsWith('.')||/^(cache|__pycache__|shots|node_modules)$/i.test(name))continue;
+/** Collect .json files (path + reader) from a directory handle, 4 levels deep (zone/subzone/period/report.json), skipping hidden/cache folders. */
+async function mqWalk(h,base='',depth=0,out=[]){for await(const [name,e] of h.entries()){if(name.startsWith('.')||/^(cache|__pycache__|shots|node_modules|_c_maps)$/i.test(name))continue;
   if(e.kind==='file'){if(/\.json$/i.test(name))out.push({path:base+name,read:async()=>{const f=await e.getFile();return {text:await f.text(),mtime:f.lastModified}}})}
-  else if(depth<2)await mqWalk(e,base+name+'/',depth+1,out)}return out}
-function mqFromInput(files){return [...files].filter(f=>/\.json$/i.test(f.name)&&!f.name.startsWith('.')&&!/\/(cache|__pycache__|shots)\//.test(f.webkitRelativePath||'')).map(f=>({path:(f.webkitRelativePath||f.name).split('/').slice(1).join('/')||f.name,read:async()=>({text:await f.text(),mtime:f.lastModified})}))}
+  else if(depth<3)await mqWalk(e,base+name+'/',depth+1,out)}return out}
+function mqFromInput(files){return [...files].filter(f=>/\.json$/i.test(f.name)&&!f.name.startsWith('.')&&!/\/(cache|__pycache__|shots|_c_maps)\//.test(f.webkitRelativePath||'')).map(f=>({path:(f.webkitRelativePath||f.name).split('/').slice(1).join('/')||f.name,read:async()=>({text:await f.text(),mtime:f.lastModified})}))}
 /** Ask for the folder (remembered after the first time in Chrome/Edge); other browsers get a folder-upload dialog. */
 /** Default folder (out_c): the local preview server (npm run dev) reads it from disk, so no folder prompt. Returns null on a deployed site. */
 async function mqDefault(id){if(id!=='mqin')return null;
@@ -910,11 +910,19 @@ async function mqFiles(id,change){
 /** Folder suffix may be any year inside a period: up to −2000 periods are 500 years (−4000, −3500 … −2000; −2250 → −2000),
     after that 100 years (_100 … _199 all mean the 100s, −150 → −100). */
 const mqCentury=p=>{if(!Number.isFinite(p))return p;const st=p<=-2000?500:100;return Math.trunc(p/st)*st||0}; // 1…99 and −99…−1 → 0
+/** The four big zones and their subzones (as in map_score_service). A report belongs to a subzone; the zone is the parent folder. */
+const MQ_ZONES=[{id:'europe',name:'Europe',subs:['central_europe','eastern_europe']},{id:'asia',name:'Asia',subs:['near_east','east_asia_mainland','south_asia']},{id:'africa',name:'Africa',subs:['north_africa','sub_saharan_africa']},{id:'america',name:'America',subs:['middle_america','north_america_mid']}];
+const mqGroupOf=z=>(MQ_ZONES.find(g=>g.subs.includes(z))||{}).id||'';
+const mqGroupName=g=>(MQ_ZONES.find(x=>x.id===g)||{}).name||mqZone(g);
+/** <zone>/<subzone>/<period>/<subzone>_report.json (current), <subzone>/<period>/… or <subzone>_<period>/… (older) */
+function mqPath(path){let m=path.match(/(?:^|\/)([^\/]+)\/([^\/]+)\/(-?\d{1,4})\/[^\/]+_report\.json$/);if(m)return {group:m[1],zone:m[2],period:m[3]};
+ m=path.match(/(?:^|\/)([^\/]+)\/(-?\d{1,4})\/([^\/]+)_report\.json$/);if(m)return {group:'',zone:m[3],period:m[2]};
+ m=path.match(/(?:^|\/)([^\/]+)_(-?\d{1,4})\/[^\/]+_report\.json$/);return m?{group:'',zone:m[1],period:m[2]}:null}
 /** map_score_service report.json -> one before/after row (zone + period) */
 function mqParseInside(j,path,mtime){if(!j||!j.before||!j.after||!j.before.score||!j.after.score)return null;
- const m=path.match(/(?:^|\/)([^\/]+)_(-?\d{1,4})\//),b=j.before.score,a=j.after.score,c=j.comparison||{},it=x=>(x||[]).map(y=>String(y&&y.item||y)).filter(Boolean).slice(0,6);
- const zone=j.zone||(m&&m[1]),period=mqCentury(Number.isFinite(+j.period)&&+j.period?+j.period:m?+m[2]:NaN);if(!zone||!Number.isFinite(period))return null;
- return {zone,period,beforeCommon:mqNum(b.common_score),afterCommon:mqNum(a.common_score),beforeCountry:mqNum(b.country_score),afterCountry:mqNum(a.country_score),beforeBorder:mqNum(b.border_score),afterBorder:mqNum(a.border_score),
+ const m=mqPath(path),b=j.before.score,a=j.after.score,c=j.comparison||{},it=x=>(x||[]).map(y=>String(y&&y.item||y)).filter(Boolean).slice(0,6);
+ const zone=j.zone||(m&&m.zone),period=mqCentury(Number.isFinite(+j.period)&&+j.period?+j.period:m?+m.period:NaN);if(!zone||!Number.isFinite(period))return null;
+ return {group:(m&&m.group)||mqGroupOf(zone)||zone,zone,period,beforeCommon:mqNum(b.common_score),afterCommon:mqNum(a.common_score),beforeCountry:mqNum(b.country_score),afterCountry:mqNum(a.country_score),beforeBorder:mqNum(b.border_score),afterBorder:mqNum(a.border_score),
   afterRecall:mqNum(a.recall),afterPrecision:mqNum(a.precision),afterWrong:mqNum(a.wrong_borders),afterBorders:mqNum(a.borders_on_map),afterExpected:mqNum(a.expected_countries),
   verdict:c.verdict||'',summary:c.summary||'',improved:it(c.improvements),worsened:it(c.regressions),unchanged:(c.unchanged_problems||[]).length,
   beforeMap:mqBase(j.before.map_path),afterMap:mqBase(j.after.map_path),llm:j.llm?[j.llm.text_model,j.llm.vision_model].filter(Boolean).join(' + '):'',date:new Date(mtime).toISOString().slice(0,10),src:path}}
@@ -934,7 +942,7 @@ async function mqUpdate(id,change){
  const files=pick.files.sort((a,b)=>a.path.split('/').length-b.path.split('/').length);
  const best=new Map(); // several folders can fall into one period (e.g. _501 and _517 = 500): the most recently changed report wins
  for(const f of files){R.cur=f.path;R.done++;
-  if(isIn?!/(^|\/)[^\/]+_-?\d{1,4}\/[^\/]+_report\.json$/.test(f.path):/\/(out|cache)\//.test('/'+f.path)){continue}
+  if(isIn?!mqPath(f.path):/\/(out|cache)\//.test('/'+f.path)){continue}
   let row=null,mt=0;try{const r=await f.read();mt=r.mtime;row=parse(JSON.parse(r.text),f.path,r.mtime)}catch(e){row=null}
   if(!row){skip++;continue}
   const key=isIn?row.zone+'|'+row.period:row.region.toLowerCase()+'|'+row.year,o=best.get(key);if(!o||mt>o.mt)best.set(key,{row,mt});if(R.done%5===0)paint(id)}
@@ -952,7 +960,7 @@ const mqInfo=id=>`<div id="prog-${id}">${progHtml(id)}</div><div class="muted" s
 const mqEmpty=(t)=>`<div class="mock" style="height:120px">${NO}<br><span class="muted">${t}</span></div>`;
 let mqOpen=false;
 function mqChart(I){if(!I.length)return '';
- const zones=[...new Set(I.map(x=>x.zone))].sort(),periods=[...new Set(I.map(x=>x.period))].sort((a,b)=>a-b);
+ const gi=z=>{const g=(I.find(x=>x.zone===z)||{}).group,i=MQ_ZONES.findIndex(q=>q.id===g);return i<0?99:i},zones=[...new Set(I.map(x=>x.zone))].sort((a,b)=>gi(a)-gi(b)||a.localeCompare(b)),periods=[...new Set(I.map(x=>x.period))].sort((a,b)=>a-b);
  const W=1000,H=150,L=28,R=8,T=10,B=26,pw=W-L-R,ph=H-T-B,slot=pw/periods.length,bw=Math.max(3,Math.min(24,slot-2)),y=v=>T+ph*(1-v/100),y0=T+ph,f1=v=>(Math.round(v*10)/10).toFixed(1);
  const grid=[0,50,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#273751" stroke-width="1"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end" font-size="9" fill="#8a9bb4">${v}</text>`).join('');
  const tgt=`<line x1="${L}" x2="${W-R}" y1="${y(80)}" y2="${y(80)}" stroke="#f1c477" stroke-width="1.5"/><text x="4" y="${y(80)+3}" font-size="9" fill="#8a9bb4">80</text>`;
@@ -960,8 +968,8 @@ function mqChart(I){if(!I.length)return '';
   const bars=periods.map((p,i)=>{const d=Z.find(x=>x.period===p);if(!d)return '';const v=Math.max(0,Math.min(100,d.afterCommon)),top=y(v),h=y0-top,r=Math.min(4,h/2,bw/2),x=L+slot*i+(slot-bw)/2;
    return `<g class="mqg"><path class="mqb" d="M${x},${y0}V${top+r}Q${x},${top} ${x+r},${top}H${x+bw-r}Q${x+bw},${top} ${x+bw},${top+r}V${y0}Z"/><rect class="mqh" x="${L+slot*i}" y="${T}" width="${slot}" height="${ph}" tabindex="0" role="img" aria-label="${esc(mqZone(z))} ${p}: ${f1(d.afterCommon)}" data-z="${esc(mqZone(z))}" data-p="${p}" data-a="${f1(d.afterCommon)}" data-b="${f1(d.beforeCommon)}" data-c="${d.afterCountry}" data-bd="${d.afterBorder}" onpointermove="mqShow(event)" onfocus="mqShow(event)" onpointerleave="mqHide()" onblur="mqHide()"/></g>`}).join('');
   const step=Math.max(1,Math.ceil(40/slot)),xl=periods.map((p,i)=>i%step?'':`<text x="${L+slot*i+slot/2}" y="${H-10}" text-anchor="middle" font-size="9" fill="#8a9bb4">${p}</text>`).join('');
-  return `<div class="mqpanel"><div class="hd"><b>${esc(mqZone(z))}</b><span class="muted">mean ${f1(mean)}</span></div><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(mqZone(z))}: quality by period">${grid}${bars}${tgt}${xl}</svg></div>`}).join('');
- return `<div style="margin-top:16px"><h3 style="margin:0;font-size:14px">Quality after update, by zone and period</h3><div class="muted">One bar per period · common score of the new map (0–100) · yellow line = target 80 · hover a bar for before → after.</div><div class="mqgrid">${panels}</div></div>`}
+  return `<div class="mqpanel"><div class="hd"><span><b>${esc(mqZone(z))}</b> <span class="muted">· ${esc(mqGroupName((Z[0]||{}).group))}</span></span><span class="muted">mean ${f1(mean)}</span></div><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(mqZone(z))}: quality by period">${grid}${bars}${tgt}${xl}</svg></div>`}).join('');
+ return `<div style="margin-top:16px"><h3 style="margin:0;font-size:14px">Quality after update, by subzone and period</h3><div class="muted">One bar per period · common score of the new map (0–100) · yellow line = target 80 · hover a bar for before → after.</div><div class="mqgrid">${panels}</div></div>`}
 function mqShow(ev){const e=ev.currentTarget,d=e.dataset;let t=document.getElementById('mqtip');if(!t){t=document.createElement('div');t.id='mqtip';document.body.appendChild(t)}
  const row=(c,txt)=>{const n=document.createElement('div');n.className=c;n.textContent=txt;return n},v=document.createElement('div');v.className='v';const k=document.createElement('span');k.className='k';const vv=document.createElement('span');vv.textContent=d.a;v.append(k,vv);
  const dl=Math.round((d.a-d.b)*10)/10;t.replaceChildren(v,row('s',d.z+' · '+d.p),row('m','Before '+d.b+' → after '+d.a+' ('+(dl>=0?'+':'')+dl.toFixed(1)+')'),row('m','Country '+d.c+' · Border '+d.bd));
@@ -1002,18 +1010,21 @@ function mapQuality(){const I=S.mapqIn,M=S.mapq,ex=[...I].sort((a,b)=>String(b.d
  <details style="margin-top:16px" ${mqOpen?'open':''} ontoggle="mqOpen=this.open"><summary class="btn secondary small" style="display:inline-block;cursor:pointer;margin-bottom:12px">Details: formula and tables</summary><div style="margin-top:4px">${formula}</div><div style="margin-top:16px">${det}</div></details>`}
 function progress(){const tabs=`<div class="toolbar" style="margin-top:0"><div class="tabs">${[['roadmap','Roadmap'],['jira','Jira analytics'],['mapquality','Map quality']].map(([k,l])=>`<button class="tab ${pgTab===k?'active':''}" onclick="pgTab='${k}';render()">${l}</button>`).join('')}</div></div>`;
  return tabs+(pgTab==='jira'?team():pgTab==='mapquality'?mapQuality():roadmapView())}
-const MQ_PLAN={zones:5,from:-4000,step:100,count:60,target:80};
-function mqCover(){const P=MQ_PLAN,I=S.mapqIn,seen=[...new Set(I.map(x=>x.zone))].sort(),n=seen.length,best={};
- I.forEach(x=>{const b=Math.floor(x.period/P.step)*P.step,k=x.zone+'|'+b;if(!(k in best)||x.afterCommon>best[k])best[k]=x.afterCommon});
- const rows=Array.from({length:n},(_,zi)=>{const z=seen[zi];return {name:z?mqZone(z):'Zone '+(zi+1)+' (empty)',cells:Array.from({length:P.count},(_,i)=>{const p=P.from+i*P.step,sc=z?best[z+'|'+p]:undefined;return {p,sc,st:sc===undefined?'':sc>=80?'g':sc>=70?'b':sc>50?'o':'r'}})}});
- const all=rows.flatMap(r=>r.cells);return {rows,total:all.length,done:all.filter(c=>c.st==='g').length,prog:all.filter(c=>'bor'.includes(c.st)&&c.st).length}}
+const MQ_PLAN={target:80,periods:[-4000,-3500,-3000,-2500,-2000,...Array.from({length:40},(_,i)=>-1900+i*100)]}; // 500-year steps to −2000, then 100
+/** Roadmap grid: one row per big zone (Europe, Asia, Africa, America). A cell = mean score of the zone's analysed subzones in that period;
+    it is only "done" when every subzone of the zone has a report and the mean is ≥ target. */
+function mqCover(){const P=MQ_PLAN,sc={};S.mapqIn.forEach(x=>{sc[x.zone+'|'+x.period]=x.afterCommon});
+ const rows=MQ_ZONES.map(g=>({name:g.name,cells:P.periods.map(p=>{const got=g.subs.map(z=>[z,sc[z+'|'+p]]).filter(a=>a[1]!==undefined),v=got.length?mqR1(got.reduce((t,a)=>t+a[1],0)/got.length):undefined;
+  let st=v===undefined?'':v>=80?'g':v>=70?'b':v>50?'o':'r';if(st==='g'&&got.length<g.subs.length)st='b';
+  return {p,sc:v,st,got:got.length,n:g.subs.length,det:got.map(a=>mqZone(a[0])+' '+a[1]).join(', ')}})}));
+ const all=rows.flatMap(r=>r.cells);return {rows,total:all.length,done:all.filter(c=>c.st==='g').length,prog:all.filter(c=>c.st).length-all.filter(c=>c.st==='g').length}}
 function mqCoverCard(){const C=mqCover(),P=MQ_PLAN,pc=v=>C.total?Math.round(v/C.total*100):0;
- const lab=Array.from({length:P.count},(_,i)=>`<span>${i%10===0?P.from+i*P.step:''}</span>`).join('');
- const rows=C.rows.map(r=>`<div class="covrow"><b>${esc(r.name)}</b><div class="covcells">${r.cells.map(c=>`<i class="${c.st}" title="${esc(r.name)} · ${c.p}: ${c.sc===undefined?'not analysed yet':c.sc+(c.st==='g'?' — done':' — in progress')}"></i>`).join('')}</div></div>`).join('');
- return card(`<div class="sectionhead"><h2>Maps · ${C.rows.length} zones × ${P.count} centuries = ${C.total} objects</h2></div>
+ const lab=P.periods.map(p=>`<span>${p%500===0?p:''}</span>`).join('');
+ const rows=C.rows.map(r=>`<div class="covrow"><b>${esc(r.name)}</b><div class="covcells" style="grid-template-columns:repeat(${P.periods.length},1fr)">${r.cells.map(c=>`<i class="${c.st}" title="${esc(r.name)} · ${c.p}: ${c.sc===undefined?'not analysed yet':c.sc+' (mean of '+c.got+' of '+c.n+' subzones: '+c.det+')'+(c.st==='g'?' — done':c.got<c.n?' — not all subzones analysed':' — in progress')}"></i>`).join('')}</div></div>`).join('');
+ return card(`<div class="sectionhead"><h2>Maps · ${C.rows.length} zones × ${P.periods.length} periods = ${C.total} objects</h2></div>
  <div class="stats"><div class="card"><div class="metric">Done · score ≥ ${P.target}</div><div class="number">${C.done}<span class="muted"> / ${C.total}</span></div><div class="trend">${pc(C.done)}%</div></div><div class="card"><div class="metric">In progress · analysed, below ${P.target}</div><div class="number">${C.prog}</div><div class="trend warn">${pc(C.prog)}%</div></div><div class="card"><div class="metric">Not started</div><div class="number">${C.total-C.done-C.prog}</div><div class="muted">${pc(C.total-C.done-C.prog)}%</div></div></div>
- <div class="cov">${rows}<div class="covrow"><span></span><div class="covcells">${lab}</div></div></div>
- <div class="covleg"><span><b style="background:#70e0b7"></b>≥ 80 (done)</span><span><b style="background:#4e9bff"></b>70–80</span><span><b style="background:#f1a04e"></b>50–70</span><span><b style="background:#f06a6a"></b>≤ 50</span><span><b style="background:#1a2a43"></b>Not started</span><span>Synced from Map quality → before / after reports (best score per zone and century; hover a cell for the value).</span></div>`)}
+ <div class="cov">${rows}<div class="covrow"><span></span><div class="covcells" style="grid-template-columns:repeat(${P.periods.length},1fr)">${lab}</div></div></div>
+ <div class="covleg"><span><b style="background:#70e0b7"></b>≥ 80 (done)</span><span><b style="background:#4e9bff"></b>70–80</span><span><b style="background:#f1a04e"></b>50–70</span><span><b style="background:#f06a6a"></b>≤ 50</span><span><b style="background:#1a2a43"></b>Not started</span><span>Synced from Map quality → before / after reports. A cell is the mean of the zone's subzones (500-year periods up to −2000, then 100); green needs every subzone analysed and mean ≥ 80. Hover a cell for the subzone scores.</span></div>`)}
 /** Beta tester funnel: Interview → Registered → Feedback (counts from the Map Builder Testers tab) */
 function testerFunnel(){const T=S.testers;
  return card(`<div class="sectionhead"><h2>Beta tester funnel</h2><span class="muted">live from Map Builder Testers · ${T.length} testers</span></div>${T.length?funnelSvg('Interview → Registered → Feedback',[{l:'Interview',n:T.filter(t=>t.iv==='Yes').length},{l:'Registered',n:T.filter(t=>t.reg==='Yes').length},{l:'Feedback',n:T.filter(t=>t.fb&&t.fb!=='None').length}]):'<div class="muted">No testers yet.</div>'}<div class="note">Each step counts testers marked there (Interview = Yes, Registered = Yes, Feedback = any channel); % is versus the previous step.</div>`)}
