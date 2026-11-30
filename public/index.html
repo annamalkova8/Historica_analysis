@@ -952,6 +952,8 @@ async function mqUpdate(id,change){
   else{const old=S[coll][i],{date,...a}=row,{date:_d,...b}=old,keep=!isIn&&old.note?{note:old.note}:{};
    if(JSON.stringify({...b,...a})===JSON.stringify(b)){same++}else{S[coll][i]={...old,...row,...keep};upd++;R.log.push('↻ '+(isIn?mqZone(row.zone)+' '+row.period:row.region+' '+row.year)+' updated')}}
   if(R.done%5===0)paint(id)}
+ if(isIn&&best.size){ // out_c is the source of truth: rows that are not in the folder (old layout, deleted runs) are dropped
+  const n=S.mapqIn.length;S.mapqIn=S.mapqIn.filter(x=>best.has(x.zone+'|'+x.period));if(S.mapqIn.length<n)R.log.push('🗑 '+(n-S.mapqIn.length)+' old row(s) not in the folder removed')}
  R.running=false;R.log.push(`✓ ${add} new, ${upd} updated, ${same} unchanged`+(skip?`, ${skip} file(s) not recognised`:'')+(add+upd+same===0?' — no report files found in "'+pick.name+'"':''));
  try{localStorage.setItem('mq_last_'+id,new Date().toLocaleString()+' · folder "'+pick.name+'"')}catch(e){}
  save();render()}
@@ -991,7 +993,7 @@ function mapQuality(){const I=S.mapqIn,M=S.mapq,ex=[...I].sort((a,b)=>String(b.d
   return [`<b>${p}</b>`,`${bc.toFixed(1)} → <b>${ac.toFixed(1)}</b> ${mqD(ac-bc)}<div class="muted">mean of ${z.length} zone${z.length>1?'s':''}</div>`,
    d(best)>0?`<b>${esc(mqZone(best.zone))}</b> ${mqD(d(best))}`:'<span class="muted">none improved</span>',d(worst)<0?`<b>${esc(mqZone(worst.zone))}</b> ${mqD(d(worst))}`:'<span class="muted">none worsened</span>']});
  const zrow=[...I].sort((a,b)=>a.period-b.period||String(a.zone).localeCompare(b.zone)).map(x=>[`<b>${esc(mqZone(x.zone))}</b> <span class="muted">${x.period}</span>`,`${x.beforeCommon} → <b>${x.afterCommon}</b> ${mqD(x.afterCommon-x.beforeCommon)}`,`${x.beforeCountry} → ${x.afterCountry}`,`${x.beforeBorder} → ${x.afterBorder}`,esc(x.verdict||'—'),
-  `<div class="muted" style="max-width:300px">${x.improved.length?'<span style="color:#70e0b7">＋</span> '+x.improved.slice(0,2).map(esc).join('; '):'—'}</div><div class="muted" style="max-width:300px">${x.worsened.length?'<span style="color:#f08a8a">－</span> '+x.worsened.slice(0,2).map(esc).join('; '):''}</div>`,`<button class="ibtn" title="Delete row (comes back on the next Update)" onclick="delRow('mapqIn',${S.mapqIn.indexOf(x)})">🗑</button>`]);
+  `<div class="muted" style="max-width:300px">${x.improved.length?'<span style="color:#70e0b7">＋</span> '+x.improved.slice(0,2).map(esc).join('; '):'—'}</div><div class="muted" style="max-width:300px">${x.worsened.length?'<span style="color:#f08a8a">－</span> '+x.worsened.slice(0,2).map(esc).join('; '):''}</div>`,`<button class="ibtn" title="Delete row (comes back on the next Update if it is still in the folder)" onclick="delRow('mapqIn',${S.mapqIn.indexOf(x)})">🗑</button>`]);
  const mb=I.length?avg(I,'beforeCommon'):0,ma=I.length?avg(I,'afterCommon'):0;
  const inside=card(`<div class="sectionhead"><h2>Our maps: before → after</h2><div class="actions">${mqUpdBtn('mqin')}</div></div>${mqInfo('mqin')}
  ${I.length?`<div class="stats">${stat('Map pairs compared',I.length,periods.length+' period'+(periods.length>1?'s':''))}${stat('Mean common score · before',mb.toFixed(1),'')}${stat('Mean common score · after',ma.toFixed(1),'')}${stat('Change',(ma-mb>=0?'+':'')+(ma-mb).toFixed(1),'after − before',ma-mb<0)}</div>
