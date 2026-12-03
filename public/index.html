@@ -354,7 +354,7 @@ function sortBy(c,k){const s=SORT[c];s.d=s.k===k?-s.d:1;s.k=k;render()}
 const th=(c,k,l)=>`<span style="cursor:pointer;user-select:none" onclick="sortBy('${c}','${k}')">${l}${SORT[c].k===k?(SORT[c].d>0?' ▲':' ▼'):' ↕'}</span>`;
 const confCountry=c=>{if(c.country)return c.country;const l=String(c.loc||'').trim();if(!l||/^(tbd|unknown)$/i.test(l))return '';if(/^(online|virtual|remote)/i.test(l))return 'Online';const p=l.split(/[,;\/]/).map(x=>x.trim()).filter(Boolean);return p[p.length-1]||''};
 const cmp=c=>(a,b)=>{const k=SORT[c].k,x=k==='country'?confCountry(S[c][a]):S[c][a][k],y=k==='country'?confCountry(S[c][b]):S[c][b][k];const PR={'Very high':0,'High':1,'Medium':2};return (['cost','responses','visits','testers'].includes(k)?(+x-+y):k==='priority'?(PR[x]-PR[y]):String(x).localeCompare(String(y)))*SORT[c].d};
-let uniFilter='All',confFilter='All',commFilter='All',page='analytics',aView='public',aTab='website',fPage='funnel',flowAnchor='map_opened',grantFilter='All',roleFilter='All';
+let uniFilter='All',confFilter='All',commFilter='All',page='analytics',aTab='website',fPage='funnel',flowAnchor='map_opened',grantFilter='All',roleFilter='All';
 
 /* ---------- event catalogue (from historica_tracking_spec.md) ---------- */
 const EVENTS={
@@ -406,13 +406,11 @@ const nodata=(title,need,h=110)=>card(`<h2 style="margin-bottom:8px">${title}${n
 const nostat=(label,need)=>stat(label,`<span style="font-size:15px;font-weight:600">${NO}</span>`,need?'needs '+need:'');
 const funnelNo=i=>nodata(PRESETS[i][0]+' (funnel)',PRESETS[i][1].join(' → '),90);
 const noCell=`<span class="muted">${NO}</span>`;
-function analytics(){const exp=aView==='expected',fn=exp&&aTab==='funnels';
- const views=analyticsViews();
- const subs=exp?`<div class="tabs" style="margin-top:12px">${[['website','Website'],['map','Map'],['social','Social & Newsletter'],['publicity','Publicity'],['builder','Map Builder users'],['funnels','Funnels']].map(([k,l])=>`<button class="tab ${aTab===k?'active':''}" onclick="aTab='${k}';render()">${l}</button>`).join('')}</div>`:'';
- const note=exp?(fn?'':`<div class="note" style="margin:14px 0">Everything we plan to measure. Where the number is not collected yet, the card says <b>${NO}</b> and names what is needed (tracking events from the spec, UTM links, or the Facebook / LinkedIn collectors).</div>`)
-  :`<div class="note" style="margin:14px 0"><b>Public view</b> — the figures shown on the website. Website and map traffic come from Google Analytics (synced automatically, or press ↻ Update above); newsletter and a few other figures are still typed in by hand.</div>`;
- const body=!exp?websitePublic():fn?funnels():({website:siteX,map:mapX,social:socialX,publicity:pubX,builder:builderX}[aTab])();
- return `<div class="toolbar" style="margin-top:0">${views}</div>${subs}${gaBar()}${note}${body}`}
+function analytics(){const fn=aTab==='funnels';
+ const subs=`<div class="tabs">${[['website','Website'],['map','Map'],['social','Social & Newsletter'],['publicity','Publicity'],['builder','Map Builder users'],['funnels','Funnels']].map(([k,l])=>`<button class="tab ${aTab===k?'active':''}" onclick="aTab='${k}';render()">${l}</button>`).join('')}</div>`;
+ const note=fn?'':`<div class="note" style="margin:14px 0">Everything we measure and plan to measure. Website and map traffic come from Google Analytics (synced automatically, or press ↻ Update above). Where a number is not collected yet, the card says <b>${NO}</b> and names what is needed (tracking events from the spec, UTM links, or the Facebook / LinkedIn collectors).</div>`;
+ const body=fn?funnels():({website:siteX,map:mapX,social:socialX,publicity:pubX,builder:builderX}[aTab])();
+ return `${subs}${gaBar()}${note}${body}`}
 /* ---- Social followers: typed in by hand; every change is a dated row, the hub sums the latest of each network ---- */
 const folTs=f=>f.ts||((f.date||'1970-01-01')+'T00:00:00.000Z');
 const folHist=()=>[...(S.followers||[])].filter(f=>f.name).sort((a,b)=>folTs(a).localeCompare(folTs(b)));
@@ -440,12 +438,9 @@ function followersCard(){const f=fol(),h=folHist(),d=n=>{const r=h.filter(x=>x.n
  <details><summary class="muted" style="cursor:pointer">History of entries (${h.length})</summary>${table(['When','Network','Followers',''],hist.map(x=>[new Date(folTs(x)).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}),x.name,folFmt(x.count),`<button class="ibtn" title="Delete entry" onclick="delFol('${x._id}')">🗑</button>`]))}</details>`)}
 const FB_KPI=10;
 function fbKpi(){const T=S.testers,iv=T.filter(t=>t.iv==='Yes').length,fb=T.filter(t=>t.fb&&t.fb!=='None').length;return {iv,fb,done:fb,goal:FB_KPI,pct:Math.min(100,Math.round(fb/FB_KPI*100))}}
-function websitePublic(){const T=S.testers,fb=T.filter(t=>t.fb&&t.fb!=='None').length,iv=T.filter(t=>t.iv==='Yes').length;
- return `<div class="stats">${stat('Beta testers',T.length,'Map Builder')}${stat('Interviewed',iv,pct(iv,T.length)+' of testers')}${stat('Gave feedback',fb,pct(fb,T.length)+' of testers')}</div>
- <div class="stats">${gaUsers('site','Website visitors · 30d')}${cwUsers('Map visitors · 30d')}${stat('Social followers',folFmt(fol().total),folSub(fol()))}${stat('Newsletter','5,000+','subscribers')}</div>
- <div class="grid">${gaWeeklyCard('Weekly visitors',[{name:'Website',d:gaWeekly('site')},{name:'Map',d:cwWeekly()}],null,'Website: Google Analytics · Map: AWS')}${gaSources('site','Traffic sources · website')}</div>`}
 function siteX(){return `<div class="stats">${gaUsers('site','Website visitors · 30d')}${cwUsers('Map visitors · 30d')}${stat('Social followers',folFmt(fol().total),folSub(fol()))}${stat('Newsletter','5,000+','subscribers')}</div>
  <div class="grid">${gaWeeklyCard('Weekly visitors',[{name:'Website',d:gaWeekly('site')}])}${gaSources('site','Traffic sources')}</div>
+ ${gaSourcesAll('site','All traffic sources · website')}
  <div class="stats">${nostat('CTR website → map','map_cta_clicked')}${nostat('Donation conversion','donation_completed')}${gaActive('site')}${nostat('Avg donation','payment webhook')}</div>
  <div class="grid eq">${gaTable('site','Top pages','pages','Page','pagePath')}${gaTable('site','Countries','countries','Country','country')}</div>
  <div class="grid eq">${funnelNo(0)}${funnelNo(3)}</div>`}
@@ -490,7 +485,7 @@ function funnels(){const seg=SEGS[FS.by];
  <div>${card(`<div class="sectionhead"><h2>${esc(FS.name)}</h2><span class="muted">${FS.win} window · by ${FS.unit}</span></div>${FS.steps.length<2?'<div class="mock">Add at least two steps.</div>':TRACKING_LIVE?funnelHTML(res):`<div class="mock">${NO}<br><span class="muted">needs: ${FS.steps[0]} … ${FS.steps.at(-1)}</span></div>`}`)}${breakdown?`<div style="margin-top:16px">${breakdown}</div>`:''}</div></div>
  ${S.funnels.length?card(`<h2 style="margin-bottom:10px">Saved funnels</h2>${table(['Name','Steps','Window',''],S.funnels.map((f,i)=>[`<b>${esc(f.name)}</b>`,f.steps.length+' steps',f.win,`<button class="btn secondary small" onclick="openFunnel(S.funnels[${i}].steps,S.funnels[${i}].name,S.funnels[${i}].win)">Open</button> <button class="ibtn" onclick="S.funnels.splice(${i},1);save();render()">✕</button>`]))}`):''}
  <div class="note">Event names come from <b>historica_tracking_spec.md</b>. Events tagged “proposed” (Map Builder, Social) are not in the spec yet — adding them is a recommendation for the developer.</div>`}
-function openFunnel(steps,name,win){FS={...FS,steps:[...steps],name,win:win||FS.win};page='analytics';aView='expected';aTab='funnels';fPage='funnel';render();window.scrollTo(0,0)}
+function openFunnel(steps,name,win){FS={...FS,steps:[...steps],name,win:win||FS.win};page='analytics';aTab='funnels';fPage='funnel';render();window.scrollTo(0,0)}
 function addStep(){FS.steps.push(document.getElementById('addEv').value);FS.name='Custom funnel';render()}
 function rmStep(i){FS.steps.splice(i,1);FS.name='Custom funnel';render()}
 function mvStep(i,d){const j=i+d;if(j<0||j>=FS.steps.length)return;[FS.steps[i],FS.steps[j]]=[FS.steps[j],FS.steps[i]];FS.name='Custom funnel';render()}
@@ -807,7 +802,7 @@ async function runUpdate(id){
  return runAll(id)}
 let GA=null,gaLoading=false,gaAuto=false;
 async function loadGa(){try{GA=await api('/api/ga')}catch(e){if(e.message==='login')return;GA={error:e.message}}if(page==='analytics')render();
- const d=GA&&GA.data,w=GA&&GA.cw;if(GA&&!gaAuto&&((GA.configured&&(!d||!d.scopes||Date.now()-new Date(d.at)>12*36e5))||(w&&w.configured&&(!w.data||Date.now()-new Date(w.data.at)>12*36e5)))){gaAuto=true;syncGaNow()}}
+ const d=GA&&GA.data,w=GA&&GA.cw;if(GA&&!gaAuto&&((GA.configured&&(!d||!d.scopes||!(d.scopes.site&&d.scopes.site.sources)||Date.now()-new Date(d.at)>12*36e5))||(w&&w.configured&&(!w.data||Date.now()-new Date(w.data.at)>12*36e5)))){gaAuto=true;syncGaNow()}}
 const gaBar=()=>{if(!GA)return '';const rs=runState.ga||{},d=GA.data;
  if(GA.error)return `<div class="note warn" style="margin:10px 0">Cannot read Google Analytics status: ${esc(GA.error)}</div>`;
  if(!GA.configured)return `<div class="note warn" style="margin:10px 0"><b>Google Analytics is not connected yet</b>, so traffic numbers show “${NO}”. In Vercel → Settings → Environment Variables add <code>GA_PROPERTY_ID</code> and <code>GA_SERVICE_ACCOUNT_JSON</code> (whole key file; the account needs the <b>Viewer</b> role), then redeploy.</div>`;
@@ -818,7 +813,6 @@ async function syncGaNow(){runState.ga={running:true,log:[],total:1,done:0,cur:'
  try{const r=await api('/api/ga',{method:'POST'});runState.ga.log=['✓ '+(r.days?r.days+' days synced from Google Analytics':'')+(r.cwDays!=null?(r.days?' · ':'')+r.cwDays+' days synced from CloudWatch':'')]}
  catch(e){if(e.message==='login')return;runState.ga.log=['⚠ '+lg(e.message)]}
  runState.ga.running=false;try{GA=await api('/api/ga')}catch(e){}render()}
-const analyticsViews=()=>`<div class="tabs">${[['public','Public · shown on website'],['expected','Analytics · what we expect']].map(([k,l])=>`<button class="tab ${aView===k?'active':''}" onclick="aView='${k}';render()">${l}</button>`).join('')}</div>`;
 /* ---- real numbers from Google Analytics for the Analytics page (site = www.historica.org, map = map.historica.org) ---- */
 const gaN=v=>Math.round(v||0).toLocaleString('en-US');
 const gaScope=k=>{const sc=GA&&GA.data&&GA.data.scopes&&GA.data.scopes[k];if(!sc)return null;const T=Object.fromEntries((sc.totals||[]).map(t=>[t.dateRange,t]));return {sc,T,d30:T.d30||{},p30:T.p30||{},d7:T.d7||{}}};
@@ -832,7 +826,16 @@ function gaWeekly(k){const g=gaScope(k);if(!g||!(g.sc.daily||[]).length)return n
 const COMM_START='2026-11-05'; // start of contacting communities
 const wkMark=()=>{const M=wkMondays(),x=(Date.parse(COMM_START)-Date.parse(M[0]))/(7*864e5)/(M.length-1);return {x,label:'5 Nov 2026 · start of contacting communities'}};
 const gaWeeklyCard=(title,sets,need,src)=>sets.every(x=>x.d)?card(`<div class="sectionhead"><h2>${title}</h2><span class="muted">${src||'Google Analytics'} · last 12 weeks</span></div>${line(sets,170,null,wkPts(),wkMark())}`):nodata(title,need||gaNeed(),170);
-const gaSources=(k,title)=>{const g=gaScope(k);if(!g)return nodata(title,gaNeed(),170);const ch=g.sc.channels||[],tot=ch.reduce((x,c)=>x+c.sessions,0)||1;return card(`<h2 style="margin-bottom:8px">${title} <span class="tag">sessions · 30d</span></h2>${bars(ch.slice(0,7).map(c=>[c.sessionDefaultChannelGroup||'(not set)',Math.round(c.sessions/tot*100)]))}`)};
+const gaSources=(k,title)=>{const g=gaScope(k);if(!g)return nodata(title,gaNeed(),170);const ch=g.sc.channels||[],tot=ch.reduce((x,c)=>x+c.sessions,0)||1;return card(`<h2 style="margin-bottom:8px">${title} <span class="tag">sessions · 30d</span></h2>${bars(ch.map(c=>[c.sessionDefaultChannelGroup||'(not set)',Math.round(c.sessions/tot*100)]))}`)};
+/* every source, duplicates merged: m.facebook.com / l.facebook.com / lm.facebook.com -> Facebook, etc. */
+const SRC_ALIAS=[[/^(facebook|fb)(\.com)?$/,'Facebook'],[/^(instagram|ig)(\.com)?$/,'Instagram'],[/^(t\.co|twitter(\.com)?|x\.com)$/,'X (Twitter)'],[/^(linkedin(\.com)?|lnkd\.in)$/,'LinkedIn'],[/^(t\.me|telegram(\.org)?|web\.telegram\.org)$/,'Telegram'],[/^(youtube(\.com)?|youtu\.be)$/,'YouTube'],[/^(reddit(\.com)?)$/,'Reddit'],[/^(pinterest\.[a-z.]+|pinterest)$/,'Pinterest'],[/^(vk\.com|vk)$/,'VK'],[/^(cn\.)?bing(\.com)?$/,'bing'],[/^yandex(\.[a-z]+)?$/,'yandex'],[/^(search\.)?yahoo(\.com)?$/,'yahoo']];
+function srcCanon(s){let h=String(s||'(not set)').trim().toLowerCase();if(h[0]==='(')return h;h=h.replace(/^(www|m|l|lm|mobile|touch|out|away|lite|web)\./,'');for(const [re,n] of SRC_ALIAS)if(re.test(h))return n;return h}
+function gaSourceRows(rows){const m=new Map();for(const r of rows||[]){const name=srcCanon(r.sessionSource),med=r.sessionMedium||'(not set)',k=name+'|'+med;let o=m.get(k);if(!o){o={name,med,ch:r.sessionDefaultChannelGroup||'',n:0,sessions:0,users:0,eng:0,dur:0,raw:new Set()};m.set(k,o)}
+ o.sessions+=r.sessions||0;o.users+=r.activeUsers||0;o.eng+=r.engagedSessions||0;o.dur+=r.userEngagementDuration||0;o.raw.add(r.sessionSource);if(!o.ch)o.ch=r.sessionDefaultChannelGroup||''}
+ return [...m.values()].sort((a,b)=>b.sessions-a.sessions)}
+const gaSourcesAll=(k,title)=>{const g=gaScope(k);if(!g)return nodata(title,gaNeed(),170);if(!g.sc.sources)return nodata(title,'GA ↻ Update',170);
+ const rows=gaSourceRows(g.sc.sources),tot=rows.reduce((t,x)=>t+x.sessions,0)||1;
+ return card(`<div class="sectionhead"><h2>${title} <span class="tag">sessions · 30d</span></h2><span class="muted">${rows.length} sources · duplicates merged (m./l. facebook.com → Facebook)</span></div>${table(['Source','Medium','Channel','Sessions','Share','Visitors','Engaged','Avg active time'],rows.map(x=>[`<b>${esc(x.name)}</b>${x.raw.size>1?` <span class="muted" title="${esc([...x.raw].join(', '))}">+${x.raw.size} variants</span>`:''}`,esc(x.med),esc(x.ch),gaN(x.sessions),(x.sessions/tot*100).toFixed(1)+'%',gaN(x.users),x.sessions?Math.round(x.eng/x.sessions*100)+'%':'–',gaDur(x.users?x.dur/x.users:0)]))}`)};
 const gaDur=v=>{v=Math.round(v||0);return Math.floor(v/60)+'m '+String(v%60).padStart(2,'0')+'s'};
 const gaActive=k=>{const g=gaScope(k);return g?stat('Avg active time',gaDur(g.d30.activeUsers?g.d30.userEngagementDuration/g.d30.activeUsers:0),'per visitor · 30d'):nostat('Avg active time',gaNeed())};
 /* ---- map traffic from AWS CloudWatch (Historica/SEO: MapDailySessions, MapDailyVisitors), synced together with Google Analytics ---- */

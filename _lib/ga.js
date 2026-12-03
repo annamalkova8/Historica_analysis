@@ -93,6 +93,8 @@ export async function fetchSnapshot() {
     for (const [k, dims] of Object.entries({ channels: ['sessionDefaultChannelGroup'], devices: ['deviceCategory'], returning: ['newVsReturning'], countries: ['country'], pages: ['pagePath'] })) {
       S[k] = await F({ dateRanges: range('29daysAgo'), dimensions: dims.map((n) => ({ name: n })), metrics: M.map((n) => ({ name: n })), orderBys: orderBy, limit: 20 });
     }
+    // every traffic source (no truncation): the hub merges duplicates like m.facebook.com / l.facebook.com on screen
+    S.sources = await F({ dateRanges: range('29daysAgo'), dimensions: ['sessionSource', 'sessionMedium', 'sessionDefaultChannelGroup'].map((n) => ({ name: n })), metrics: ['sessions', 'activeUsers', 'engagedSessions', 'userEngagementDuration'].map((n) => ({ name: n })), orderBys: orderBy, limit: 10000 });
     S.events = await F({ dateRanges: range('29daysAgo'), dimensions: [{ name: 'eventName' }], metrics: ['eventCount', 'totalUsers'].map((n) => ({ name: n })), orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: 30 });
     snap.scopes[name] = S;
   }
