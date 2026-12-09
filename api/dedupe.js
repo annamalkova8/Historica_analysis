@@ -1,8 +1,8 @@
 import { q, ready } from '../_lib/db.js';
 import { requireAuth } from '../_lib/auth.js';
-import { findDuplicates, mergePatch, sameGrant, sameConf, sameComm } from '../_lib/dedupe.js';
+import { findDuplicates, mergePatch, sameGrant, sameConf, sameComm, sameRival } from '../_lib/dedupe.js';
 
-const SAME = { grants: sameGrant, confs: sameConf, comms: sameComm };
+const SAME = { grants: sameGrant, confs: sameConf, comms: sameComm, sameRival };
 
 /** POST {kind, apply?} -> finds fuzzy duplicates. Without apply: preview only. With apply: duplicates are HIDDEN
  *  (never deleted; `dupOf` names the row that was kept) and unknown fields of the kept row are filled from them. */
@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   try {
     await ready();
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    if (!SAME[b.kind]) return res.status(400).json({ error: 'kind must be grants, confs or comms' });
+    if (!SAME[b.kind]) return res.status(400).json({ error: 'kind must be grants, confs, comms or rivals' });
     const rows = await q('SELECT id, data, created_at FROM records WHERE kind=$1 ORDER BY created_at, id', [b.kind]);
     const groups = [];
     for (const c of findDuplicates(rows, SAME[b.kind])) {

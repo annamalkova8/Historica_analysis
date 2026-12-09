@@ -54,8 +54,19 @@ export function sameComm(a, b) {
   return strip(a.name).replace(/[^a-z0-9]/g, '') === strip(b.name).replace(/[^a-z0-9]/g, '');
 }
 
+export function sameRival(a, b) {
+  const n = (x) => strip(x).replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
+  const na = n(a.name), nb = n(b.name);
+  if (na && na === nb) return true;
+  const ua = urlKey(a.link), ub = urlKey(b.link);
+  if (ua && ua === ub && ua !== '#' && hasPath(ua)) return true;
+  const host = (k) => k.split('/')[0];
+  if (ua && ub && ua !== '#' && ub !== '#' && host(ua) === host(ub) && !/apps\.apple\.com|play\.google\.com/.test(host(ua))) return true;   // same site
+  return sameName(a.name, b.name);
+}
+
 const EMPTY = new Set(['', 'unknown', '?', 'to check', '—', 'tbd']);
-const MERGE_FIELDS = ['deadline', 'sum', 'period', 'docs', 'note', 'oss', 'articles'];
+const MERGE_FIELDS = ['kind', 'market', 'whatNew', 'take', 'better', 'worse', 'link', 'deadline', 'sum', 'period', 'docs', 'note', 'oss', 'articles'];
 const progress = (d) => (d.applied === 'Yes' || d.applied === 'Planned' || (d.result && d.result !== '—') ? 1 : 0);
 const filled = (d) => Object.values(d).filter((v) => v !== undefined && !EMPTY.has(String(v).toLowerCase())).length;
 
