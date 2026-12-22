@@ -77,6 +77,7 @@ One row per source check or Jira sync. `found` = items returned; `added` = new r
 | `grants` | Grants & Funding | UI + Fund search service | `normName(name) \| normUrl(link)` | |
 | `confs` | Conferences | UI + Conference search | `normName(name)` | |
 | `comms` | Communities | UI + Community search | `normUrl(url)` or `normName(name)` | |
+| `journalists` | Journalists | UI + Journalist search | lower-case `email`, else `normName(name outlet)` | Service adds only journalists with a published e-mail. |
 | `rivals` | Rivals analysis → Rivals | UI + Rivals analysis | `normName(name)` | Service **refreshes** existing rows (`whatNew`, `lastChecked`) instead of skipping them. |
 | `rivalDirs` | Rivals → Directions & claims | UI only | — | Seeded from the Oct 2026 report. |
 | `mapq` | Rivals → Map quality analysis | UI only (manual or imported benchmark report) | — | Matched on region + year when importing. |
@@ -118,6 +119,9 @@ Rows added by a service carry `isNew: true`, `found: "ai"`, `firstSeen` (YYYY-MM
 
 ### `comms`
 `name`, `platform`, `audience`, `url`, `priority` (`Very high`/`High`/`Medium`), `approach`, `goal` (`Acquisition`/`Feedback`/`Partnership`), `rules`, `size`, `note`, `source`, `contact`, `date` (last contacted), `status` (`Not started`/`Planned`/`Joined`/`Contacted`/`Posted`/`Replied`/`Partnership`), `responses`, `visits`, `testers` (numbers), flags.
+
+### `journalists`
+`name`, `outlet`, `role`, `beat` (`Science`/`Technology`/`Culture / history`/`Education`/`Other`), `country`, `email`, `url` (profile/author page), `topics`, `priority`, `angle` (pitch), `note`, `source`, `status` (`Not started`/`Contacted`/`Replied`/`Agreed to interview`/`Declined`), `date` (last contact), `published` (`Yes`/`No`), `articleUrl`, `comments`, flags. Funnel (Project progress → Outreach statistics): in list → contacted → replied → agreed to interview → article published.
 
 ### `rivals`
 | Field | Meaning |

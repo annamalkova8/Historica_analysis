@@ -10,6 +10,7 @@ Business_analysis/
   funds/                 Fund search      (new Vercel version of historica-grant-bot)
   conferences/           Conference search
   communities/           Community search
+  journalists/           Journalist search (science/tech/culture journalists with e-mail)
   rivals/                Rivals analysis  (competing historical-map products)
   social_analysis/       reserved for the social service (fb.py, linkedin.py - later)
   historica-grant-bot/   the old Telegram bot, untouched (not deployed)

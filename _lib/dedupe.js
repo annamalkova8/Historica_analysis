@@ -54,6 +54,13 @@ export function sameComm(a, b) {
   return strip(a.name).replace(/[^a-z0-9]/g, '') === strip(b.name).replace(/[^a-z0-9]/g, '');
 }
 
+export function sameJournalist(a, b) {
+  const ea = String(a.email || '').trim().toLowerCase(), eb = String(b.email || '').trim().toLowerCase();
+  if (ea && ea === eb) return true;
+  const n = (x) => strip(x).replace(/[^a-z0-9]/g, '');
+  return !!n(a.name) && n(a.name) === n(b.name) && n(a.outlet) === n(b.outlet);
+}
+
 export function sameRival(a, b) {
   const n = (x) => strip(x).replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
   const na = n(a.name), nb = n(b.name);

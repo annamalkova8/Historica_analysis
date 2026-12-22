@@ -45,8 +45,20 @@ assert.equal(st.json.data.comms.length, 0);
 
 // services listing
 const sv = await call('services', { headers: auth });
-assert.equal(sv.json.services.length, 4);
+assert.equal(sv.json.services.length, 5);
+assert.ok(sv.json.services.find((s) => s.id === 'journalists').tasks.length >= 5);
 assert.ok(sv.json.services.find((s) => s.id === 'grants').tasks.length >= 20);
+
+// journalist search: only rows with a real public e-mail are kept; the same person is not added twice
+setLlm(async () => JSON.stringify([
+  { name: 'Jane Reporter', outlet: 'Test Novaator', email: 'Jane.Reporter@test.ee', beat: 'Science', priority: 'High', angle: 'maps' },
+  { name: 'No Mail', outlet: 'Test Novaator', email: 'unknown' },
+  { name: 'Desk', outlet: 'Test Novaator', email: 'info@test.ee' },
+]));
+let jnr = await call('run', { method: 'POST', headers: auth, body: { service: 'journalists', task: 0 } });
+assert.equal(jnr.json.added, 1, JSON.stringify(jnr.json));
+jnr = await call('run', { method: 'POST', headers: auth, body: { service: 'journalists', task: 0 } });
+assert.equal(jnr.json.added, 0, JSON.stringify(jnr.json));
 
 // pipeline with mocked LLM
 let prompts = [];
