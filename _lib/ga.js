@@ -36,6 +36,24 @@ async function accessToken() {
   return j.access_token;
 }
 
+/** Of the people who viewed the website (90 days), how many later viewed the map. Funnel reports exist only in v1alpha. */
+async function siteToMap(token) {
+  const host = (value) => ({ funnelFieldFilter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value } } });
+  const step = (name, hosts) => ({ name, filterExpression: { andGroup: { expressions: [{ funnelEventFilter: { eventName: 'page_view' } }, { orGroup: { expressions: hosts.map(host) } }] } } });
+  const r = await fetch(`https://analyticsdata.googleapis.com/v1alpha/properties/${propertyId()}:runFunnelReport`, {
+    method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    body: JSON.stringify({ dateRanges: range('89daysAgo'), funnel: { steps: [step('website', SITE_HOSTS), step('map', [MAP_HOST])] }, funnelBreakdown: { breakdownDimension: { name: 'deviceCategory' } } }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`GA funnel ${r.status}: ${j.error?.message || r.statusText}`);
+  const out = {}; // device -> {website, map}; "RESERVED_TOTAL" is all devices
+  for (const row of j.funnelTable?.rows || []) {
+    const [name, device] = row.dimensionValues.map((v) => v.value);
+    (out[device] ||= { website: 0, map: 0 })[name.endsWith('map') ? 'map' : 'website'] = Number(row.metricValues[0].value) || 0;
+  }
+  return out;
+}
+
 async function report(token, body) {
   const r = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId()}:runReport`, {
     method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ limit: 100, ...body }),
@@ -54,6 +72,7 @@ async function report(token, body) {
   });
 }
 
+const SITE_HOSTS = ['www.historica.org', 'historica.org'], MAP_HOST = 'map.historica.org';
 const M = ['activeUsers', 'sessions', 'screenPageViews', 'engagementRate'];
 const range = (a, b = 'today') => [{ startDate: a, endDate: b }];
 const BREAKDOWNS = {
@@ -98,6 +117,9 @@ export async function fetchSnapshot() {
     S.events = await F({ dateRanges: range('29daysAgo'), dimensions: [{ name: 'eventName' }], metrics: ['eventCount', 'totalUsers'].map((n) => ({ name: n })), orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: 30 });
     snap.scopes[name] = S;
   }
+  // every page of both sites with its active time, for Analytics -> Pages
+  snap.content = await R({ dateRanges: range('89daysAgo'), dimensions: ['hostName', 'pagePath'].map((n) => ({ name: n })), metrics: ['screenPageViews', 'activeUsers', 'userEngagementDuration'].map((n) => ({ name: n })), orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }], dimensionFilter: { filter: { fieldName: 'hostName', inListFilter: { values: [...SITE_HOSTS, MAP_HOST] } } }, limit: 2000 });
+  snap.siteToMap = await siteToMap(token).catch(() => null); // alpha API: never fail the whole sync over it
   return snap;
 }
 

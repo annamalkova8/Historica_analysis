@@ -362,7 +362,7 @@ function sortBy(c,k){const s=SORT[c];s.d=s.k===k?-s.d:1;s.k=k;render()}
 const th=(c,k,l)=>`<span style="cursor:pointer;user-select:none" onclick="sortBy('${c}','${k}')">${l}${SORT[c].k===k?(SORT[c].d>0?' ▲':' ▼'):' ↕'}</span>`;
 const confCountry=c=>{if(c.country)return c.country;const l=String(c.loc||'').trim();if(!l||/^(tbd|unknown)$/i.test(l))return '';if(/^(online|virtual|remote)/i.test(l))return 'Online';const p=l.split(/[,;\/]/).map(x=>x.trim()).filter(Boolean);return p[p.length-1]||''};
 const cmp=c=>(a,b)=>{const k=SORT[c].k,x=k==='country'?confCountry(S[c][a]):S[c][a][k],y=k==='country'?confCountry(S[c][b]):S[c][b][k];const PR={'Very high':0,'High':1,'Medium':2};return (['cost','responses','visits','testers'].includes(k)?(+x-+y):k==='priority'?(PR[x]-PR[y]):String(x).localeCompare(String(y)))*SORT[c].d};
-let uniFilter='All',confFilter='All',commFilter='All',page='analytics',aTab='website',fPage='funnel',flowAnchor='map_opened',grantFilter='All',roleFilter='All';
+let uniFilter='All',confFilter='All',commFilter='All',page='analytics',aTab='pages',fPage='funnel',flowAnchor='map_opened',grantFilter='All',roleFilter='All';
 
 /* ---------- event catalogue (from historica_tracking_spec.md) ---------- */
 const EVENTS={
@@ -415,9 +415,9 @@ const nostat=(label,need)=>stat(label,`<span style="font-size:15px;font-weight:6
 const funnelNo=i=>nodata(PRESETS[i][0]+' (funnel)',PRESETS[i][1].join(' → '),90);
 const noCell=`<span class="muted">${NO}</span>`;
 function analytics(){const fn=aTab==='funnels';
- const subs=`<div class="tabs">${[['website','Website'],['map','Map'],['social','Social & Newsletter'],['publicity','Publicity'],['builder','Map Builder users'],['funnels','Funnels']].map(([k,l])=>`<button class="tab ${aTab===k?'active':''}" onclick="aTab='${k}';render()">${l}</button>`).join('')}</div>`;
+ const subs=`<div class="tabs">${[['pages','Pages'],['website','Website'],['map','Map'],['social','Social & Newsletter'],['publicity','Publicity'],['builder','Map Builder users'],['funnels','Funnels']].map(([k,l])=>`<button class="tab ${aTab===k?'active':''}" onclick="aTab='${k}';render()">${l}</button>`).join('')}</div>`;
  const note=fn?'':`<div class="note" style="margin:14px 0">Everything we measure and plan to measure. Website and map traffic come from Google Analytics (synced automatically, or press ↻ Update above). Where a number is not collected yet, the card says <b>${NO}</b> and names what is needed (tracking events from the spec, UTM links, or the Facebook / LinkedIn collectors).</div>`;
- const body=fn?funnels():({website:siteX,map:mapX,social:socialX,publicity:pubX,builder:builderX}[aTab])();
+ const body=fn?funnels():({pages:pagesX,website:siteX,map:mapX,social:socialX,publicity:pubX,builder:builderX}[aTab])();
  return `${subs}${gaBar()}${note}${body}`}
 /* ---- Social followers: typed in by hand; every change is a dated row, the hub sums the latest of each network ---- */
 const folTs=f=>f.ts||((f.date||'1970-01-01')+'T00:00:00.000Z');
@@ -446,6 +446,20 @@ function followersCard(){const f=fol(),h=folHist(),d=n=>{const r=h.filter(x=>x.n
  <details><summary class="muted" style="cursor:pointer">History of entries (${h.length})</summary>${table(['When','Network','Followers',''],hist.map(x=>[new Date(folTs(x)).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}),x.name,folFmt(x.count),`<button class="ibtn" title="Delete entry" onclick="delFol('${x._id}')">🗑</button>`]))}</details>`)}
 const FB_KPI=10;
 function fbKpi(){const T=S.testers,iv=T.filter(t=>t.iv==='Yes').length,fb=T.filter(t=>t.fb&&t.fb!=='None').length;return {iv,fb,done:fb,goal:FB_KPI,pct:Math.min(100,Math.round(fb/FB_KPI*100))}}
+/* Pages: sections ranked by views, then the pages inside each one, with active seconds per user */
+const PAGE_GROUPS=[['map','Map',(h)=>h.startsWith('map.')],['blog','Blog articles',(h,p)=>p.startsWith('/blog/')],['news','News articles',(h,p)=>p.startsWith('/news/')],['main','Main website pages',()=>true]];
+function pageGroups(rows){const G=PAGE_GROUPS.map(([k,l])=>({k,l,m:new Map(),views:0,users:0,secs:0}));
+ for(const r of rows){const g=G[PAGE_GROUPS.findIndex(x=>x[2](r.hostName,r.pagePath))],path=r.pagePath.replace(/(.)\/$/,'$1');let o=g.m.get(path);if(!o)g.m.set(path,o={path,views:0,users:0,secs:0});
+  for(const t of [o,g]){t.views+=r.screenPageViews||0;t.users+=r.activeUsers||0;t.secs+=r.userEngagementDuration||0}}
+ return G.filter(g=>g.views).sort((a,b)=>b.views-a.views)}
+const secsPer=x=>x.users?Math.round(x.secs/x.users)+' s':'–';
+function pagesX(){const d=GA&&GA.data;if(!d||!d.content)return nodata('Most visited pages',gaNeed(),170);
+ const G=pageGroups(d.content),all=G.reduce((t,g)=>t+g.views,0)||1,F=d.siteToMap||{},T=F.RESERVED_TOTAL;
+ const rate=x=>x&&x.website?Math.round(x.map/x.website*100)+'%':'–';
+ const funnel=T?`<div class="stats">${stat('Website → map',rate(T),gaN(T.map)+' of '+gaN(T.website)+' website visitors · 90d')}${['desktop','mobile','tablet'].map(k=>stat('Website → map · '+k,rate(F[k]),F[k]?gaN(F[k].map)+' of '+gaN(F[k].website):'')).join('')}</div>`:nodata('Website → map','GA funnel report',60);
+ return `${funnel}${card(`<h2 style="margin-bottom:10px">Most visited sections <span class="tag">90 days</span></h2>${table(['Section','Page views','Share','Active time per user, per page'],G.map(g=>[`<b>${g.l}</b>`,gaN(g.views),(g.views/all*100).toFixed(1)+'%',secsPer(g)]))}`)}
+ ${G.map(g=>`<div style="margin-top:16px">${card(`<h2 style="margin-bottom:10px">${g.l} <span class="tag">by page views</span></h2>${shareTable('pg_'+g.k,['Page','Page views','Users','Active time per user'],[...g.m.values()].sort((a,b)=>b.views-a.views).map(p=>[esc(p.path),gaN(p.views),gaN(p.users),secsPer(p)]))}`)}</div>`).join('')}
+ <div class="muted" style="margin-top:10px">Parts inside a page are not measured yet (needs section_viewed and section_engagement events).</div>`}
 function siteX(){return `<div class="stats">${gaUsers('site','Website visitors · 30d')}${cwUsers('Map visitors · 30d')}${stat('Social followers',folFmt(fol().total),folSub(fol()))}${stat('Newsletter','5,000+','subscribers')}</div>
  <div class="grid">${gaWeeklyCard('Weekly visitors',[{name:'Website',d:gaWeekly('site')}])}${gaSources('site','Traffic sources')}</div>
  ${gaSourcesAll('site','All traffic sources · website')}
@@ -827,7 +841,7 @@ async function runUpdate(id){
  return runAll(id)}
 let GA=null,gaLoading=false,gaAuto=false;
 async function loadGa(){try{GA=await api('/api/ga')}catch(e){if(e.message==='login')return;GA={error:e.message}}if(page==='analytics'||page==='communities')render();
- const d=GA&&GA.data,w=GA&&GA.cw;if(GA&&!gaAuto&&((GA.configured&&(!d||!d.scopes||!(d.scopes.site&&d.scopes.site.sources)||Date.now()-new Date(d.at)>12*36e5))||(w&&w.configured&&(!w.data||Date.now()-new Date(w.data.at)>12*36e5)))){gaAuto=true;syncGaNow()}}
+ const d=GA&&GA.data,w=GA&&GA.cw;if(GA&&!gaAuto&&((GA.configured&&(!d||!d.scopes||!(d.scopes.site&&d.scopes.site.sources)||!d.content||Date.now()-new Date(d.at)>12*36e5))||(w&&w.configured&&(!w.data||Date.now()-new Date(w.data.at)>12*36e5)))){gaAuto=true;syncGaNow()}}
 const gaBar=()=>{if(!GA)return '';const rs=runState.ga||{},d=GA.data;
  if(GA.error)return `<div class="note warn" style="margin:10px 0">Cannot read Google Analytics status: ${esc(GA.error)}</div>`;
  if(!GA.configured)return `<div class="note warn" style="margin:10px 0"><b>Google Analytics is not connected yet</b>, so traffic numbers show “${NO}”. In Vercel → Settings → Environment Variables add <code>GA_PROPERTY_ID</code> and <code>GA_SERVICE_ACCOUNT_JSON</code> (whole key file; the account needs the <b>Viewer</b> role), then redeploy.</div>`;
