@@ -493,12 +493,17 @@ function builderX(){const T=S.testers,n=T.length,maps=T.reduce((x,t)=>x+(+t.maps
  <div class="grid">${nodata('Users and maps built, weekly','mapbuilder_signup, map_created (dates)',170)}${real&&roles.length?card(`<h2 style="margin-bottom:8px">Who builds maps <span class="tag now">beta testers</span></h2>${bars(roles.map(([k,v])=>[k,Math.round(v/maps*100),v+' maps']))}<div class="muted">Maps built by role, from the Testers tab.</div>`):nodata('Who builds maps','Testers tab: built maps per tester',170)}</div>
  <div class="grid eq">${funnelNo(2)}${nodata('Where users drop','builder events')}</div>`}
 /* Funnels */
+/* the one funnel that is measurable today: page views on both sites, from Google Analytics */
+function realSiteMap(){const F=GA&&GA.data&&GA.data.siteToMap,T=F&&F.RESERVED_TOTAL;if(!T)return nodata('Website → Map · real data',gaNeed(),90);
+ return card(`<div class="sectionhead"><h2>Website → Map · real data</h2><span class="muted">Google Analytics · visitors · 90 days</span></div>${funnelHTML([{n:'Viewed the website',c:T.website},{n:'Then viewed the map',c:T.map}])}
+ ${table(['Device','Website visitors','Then viewed map','Conversion'],['desktop','mobile','tablet'].filter(k=>F[k]).map(k=>[k,fmt(F[k].website),fmt(F[k].map),pct(F[k].map,F[k].website)]))}
+ <div class="muted" style="margin-top:6px">Counts any route from website to map, not only clicks on a map button. Visitors who went straight to the map are not included.</div>`)}
 function funnels(){const seg=SEGS[FS.by];
  const evOpts=Object.entries(EVENTS).map(([g,e])=>`<optgroup label="${g}">${e.map(x=>`<option>${x}</option>`).join('')}</optgroup>`).join('');
  const res=computeFunnel(FS.steps,FS.win,1,1,FS.unit);
  let breakdown='';
  if(TRACKING_LIVE&&FS.by!=='none')breakdown=card(`<h2 style="margin-bottom:10px">Breakdown by ${FS.by}</h2>${table(['Segment','Entered','Completed','Conversion','vs average'],seg.map(([n,sh,m])=>{const r=computeFunnel(FS.steps,FS.win,m,sh,FS.unit),c=r.at(-1).c/r[0].c,avg=res.at(-1).c/res[0].c;return [`<b>${n}</b>`,fmt(r[0].c),fmt(r.at(-1).c),pct(r.at(-1).c,r[0].c),`<span class="trend ${c<avg?'warn':''}">${c>=avg?'▲':'▼'} ${Math.abs((c/avg-1)*100).toFixed(0)}%</span>`]}))}`);
- return `<div class="toolbar" style="margin-top:0"><div class="actions"><span class="muted">Presets:</span>${PRESETS.map((p,i)=>`<button class="tab ${FS.name===p[0]?'active':''}" onclick="openFunnel(PRESETS[${i}][1],PRESETS[${i}][0])">${p[0]}</button>`).join('')}</div></div>
+ return `<div style="margin:14px 0">${realSiteMap()}</div><div class="toolbar" style="margin-top:0"><div class="actions"><span class="muted">Presets:</span>${PRESETS.map((p,i)=>`<button class="tab ${FS.name===p[0]?'active':''}" onclick="openFunnel(PRESETS[${i}][1],PRESETS[${i}][0])">${p[0]}</button>`).join('')}</div></div>
  <div class="grid" style="grid-template-columns:minmax(280px,.8fr) 1.7fr">
  ${card(`<div class="sectionhead"><h2>Steps</h2><span class="muted">${esc(FS.name)}</span></div><div class="steps">${FS.steps.map((s,i)=>`<div class="step"><span class="n">${i+1}</span><span class="ev">${s}</span><button class="ibtn" title="Up" onclick="mvStep(${i},-1)">↑</button><button class="ibtn" title="Down" onclick="mvStep(${i},1)">↓</button><button class="ibtn" title="Remove" onclick="rmStep(${i})">✕</button></div>`).join('')}</div>
  <div class="actions" style="margin-top:12px"><select class="mini" id="addEv" style="max-width:190px">${evOpts}</select><button class="btn small" onclick="addStep()">+ Add step</button></div>
