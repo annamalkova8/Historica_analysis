@@ -150,13 +150,13 @@ const bars=rows=>rows.map(([a,n,l])=>`<div class="barrow"><span>${esc(a)}</span>
 const table=(h,r)=>`<div class="tablewrap"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const badge=s=>{const g=/^(accepted|yes|replied|applied|in conversation|pilot|form|both|interview|active)$/i,a=/^(planned|pending|drafted|sent|contacted|to apply|open)$/i,r=/^(rejected|declined|no response)$/i;return `<span class="status ${g.test(s)?'green':a.test(s)?'amber':r.test(s)?'red':''}">${esc(s)}</span>`};
 const sel=(opts,val,fn)=>`<select class="mini" onchange="${fn}">${opts.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
-function line(sets,h=170,lb,pts,mark){const W=600,all=sets.flatMap(s=>s.d),mx=Math.max(...all)*1.08,n=sets[0].d.length;
+function line(sets,h=170,lb,pts,mark){const W=600,all=sets.flatMap(s=>s.d).filter(v=>v!=null),mx=(Math.max(0,...all)||1)*1.08,n=sets[0].d.length;
  const X=i=>i/(n-1)*W,Y=v=>h-6-v/mx*(h-16);
  const grid=[0,1,2,3].map(i=>`<line x1="0" x2="${W}" y1="${6+i*(h-12)/3}" y2="${6+i*(h-12)/3}" stroke="#2a3a54" vector-effect="non-scaling-stroke"/>`).join('');
- const paths=sets.map((s,k)=>{const p=s.d.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
+ const paths=sets.map((s,k)=>{const p=s.d.map((v,i)=>v==null?'':`${i&&s.d[i-1]!=null?'L':'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
   return (sets.length===1?`<path d="${p} L${W} ${h} L0 ${h}Z" fill="${COL[k]}" opacity=".15"/>`:'')+`<path d="${p}" fill="none" stroke="${COL[k]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`}).join('');
  const hasX=pts&&pts.some(q=>q.x);
- const hover=pts?`<div style="position:absolute;inset:0">${pts.map((q,i)=>`<div class="col ${i===0?'f':i===n-1?'l':''}" style="left:${(i/(n-1)*100).toFixed(3)}%;width:${(100/(n-1)).toFixed(3)}%"><div class="vl"></div>${sets.map((t,k)=>`<div class="dot" style="top:${Y(t.d[i]).toFixed(1)}px;background:${COL[k]}"></div>`).join('')}<div class="tp"><b>${esc(q.t||q.x||'')}</b>${sets.map((t,k)=>`<div><i style="background:${COL[k]}"></i>${t.name?esc(t.name)+': ':''}${fmt(t.d[i])}</div>`).join('')}</div></div>`).join('')}</div>`:'';
+ const hover=pts?`<div style="position:absolute;inset:0">${pts.map((q,i)=>`<div class="col ${i===0?'f':i===n-1?'l':''}" style="left:${(i/(n-1)*100).toFixed(3)}%;width:${(100/(n-1)).toFixed(3)}%"><div class="vl"></div>${sets.map((t,k)=>t.d[i]==null?'':`<div class="dot" style="top:${Y(t.d[i]).toFixed(1)}px;background:${COL[k]}"></div>`).join('')}<div class="tp"><b>${esc(q.t||q.x||'')}</b>${sets.map((t,k)=>`<div><i style="background:${COL[k]}"></i>${t.name?esc(t.name)+': ':''}${t.d[i]==null?'no data':fmt(t.d[i])}</div>`).join('')}</div></div>`).join('')}</div>`:'';
  const mk=mark&&mark.x>=0&&mark.x<=1?`<div style="position:absolute;top:0;bottom:0;left:${(mark.x*100).toFixed(3)}%;border-left:2px dashed #f1c477;pointer-events:none"><span style="position:absolute;top:0;${mark.x>.6?'right':'left'}:6px;font-size:10px;color:#f1c477;white-space:nowrap;background:#0b1424cc;padding:0 4px;border-radius:3px">${esc(mark.label||'')}</span></div>`:'';
  return `<div class="${pts?'hv':''}" style="position:relative"><svg class="spark" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" style="height:${h}px">${grid}${paths}</svg>${hover}${mk}</div><div class="axis ${hasX?'pts':''}">${hasX?pts.map(q=>`<span>${esc(q.x||'')}</span>`).join(''):lb?lb.map(x=>`<span>${esc(x)}</span>`).join(''):`<span>12 weeks ago</span><span>peak ${fmt(Math.max(...all))}</span><span>this week</span>`}</div>`+(sets.length>1||sets[0].name?`<div class="legend">${sets.map((s,k)=>`<span><i style="background:${COL[k]}"></i>${esc(s.name||'')}</span>`).join('')}</div>`:'')}
 
@@ -362,7 +362,7 @@ function sortBy(c,k){const s=SORT[c];s.d=s.k===k?-s.d:1;s.k=k;render()}
 const th=(c,k,l)=>`<span style="cursor:pointer;user-select:none" onclick="sortBy('${c}','${k}')">${l}${SORT[c].k===k?(SORT[c].d>0?' ▲':' ▼'):' ↕'}</span>`;
 const confCountry=c=>{if(c.country)return c.country;const l=String(c.loc||'').trim();if(!l||/^(tbd|unknown)$/i.test(l))return '';if(/^(online|virtual|remote)/i.test(l))return 'Online';const p=l.split(/[,;\/]/).map(x=>x.trim()).filter(Boolean);return p[p.length-1]||''};
 const cmp=c=>(a,b)=>{const k=SORT[c].k,x=k==='country'?confCountry(S[c][a]):S[c][a][k],y=k==='country'?confCountry(S[c][b]):S[c][b][k];const PR={'Very high':0,'High':1,'Medium':2};return (['cost','responses','visits','testers'].includes(k)?(+x-+y):k==='priority'?(PR[x]-PR[y]):String(x).localeCompare(String(y)))*SORT[c].d};
-let uniFilter='All',confFilter='All',commFilter='All',page='analytics',aTab='pages',fPage='funnel',flowAnchor='map_opened',grantFilter='All',roleFilter='All';
+let uniFilter='All',confFilter='All',commFilter='All',page='analytics',aTab='common',fPage='funnel',flowAnchor='map_opened',grantFilter='All',roleFilter='All';
 
 /* ---------- event catalogue (from historica_tracking_spec.md) ---------- */
 const EVENTS={
@@ -377,7 +377,8 @@ const PRESETS=[
  ['Donations',['page_viewed','donation_clicked','payment_started','donation_completed']],
  ['Map engagement',['map_opened','year_selected','multiple_years_viewed','tool_used']],
  ['Search',['search_opened','search_submitted','search_result_selected']],
- ['Feedback',['map_opened','feedback_opened','feedback_submitted']]];
+ ['Feedback',['map_opened','feedback_opened','feedback_submitted']],
+ ['Article → Map',['article_viewed','map_cta_clicked','map_opened','year_selected']]];
 const PAIR={'page_viewed>map_cta_clicked':.27,'map_cta_clicked>map_opened':.82,'map_opened>year_selected':.71,'year_selected>engaged_map_session':.46,'page_viewed>donation_clicked':.035,'donation_clicked>payment_started':.58,'payment_started>donation_completed':.64,'mapbuilder_signup>map_created':.52,'map_created>objects_added':.74,'objects_added>map_published':.38,'social_post_click>page_viewed':.88,'map_opened>feedback_opened':.06,'feedback_opened>feedback_submitted':.41,'search_opened>search_submitted':.66,'search_submitted>search_result_selected':.72,'map_opened>multiple_years_viewed':.48,'multiple_years_viewed>tool_used':.6};
 const START={page_viewed:12840,map_opened:8420,search_opened:2100,mapbuilder_signup:640,social_post_click:4300};
 const SEGS={none:[['All users',1,1]],source:[['Organic search',.4,1],['Social',.28,1.15],['Direct',.22,.9],['Referral',.1,1.05]],device:[['Desktop',.58,1.1],['Mobile',.38,.8],['Tablet',.04,.95]]};
@@ -405,19 +406,18 @@ function enableSort(){document.querySelectorAll('#content table').forEach(t=>{co
  const c=TSORT[key];if(c&&c.dir)tsApply(t,c.col,c.dir)})}
 /* ---------- pages ---------- */
 const PAGES=[['analytics','▥','Analytics'],['progress','◔','Project progress'],['testers','♙','Map Builder Testers'],['conferences','▦','Conferences'],['grants','◇','Grants & Funding'],['communities','◉','Communities'],['bloggers','▶','Bloggers'],['journalists','✉','Journalists'],['academia','◎','Academic Outreach'],['rivals','⚔','Rivals analysis'],['templates','✎','Templates & Letters']];
-const META={progress:['Roadmap & Jira','Project progress','Roadmap for three directions — maps at ≈80 in every period, Map Builder to a paid product, academics and the university package — plus Jira analytics: delivery and team performance.'],rivals:['Competitive intelligence','Rivals analysis','Who else makes historical maps, what is new, what we can take — and where Historica is better or worse.'],analytics:['Dashboards','Analytics','Public view (what the website shows) and Analytics (what we expect to measure — “Data not enough to show” where it is not collected yet).'],testers:['User research','Map Builder Testers','Who tests, where they come from, and how much feedback we got.'],conferences:['Events','Conferences','Upcoming conferences, cost, whether we applied, and the outcome.'],grants:['Funding','Grants & Funding','Pipeline fed by historica-grant-bot — what to apply with, did we apply, were we accepted.'],academia:['Partnerships','Academic Outreach','Universities, contacts, who we wrote to, and status.'],bloggers:['Outreach','YouTube Bloggers','History YouTubers: what they cover, whether they use maps, how to reach them, and where our conversation stands.'],journalists:['Outreach / PR','Scientific journalists','Science, technology and culture journalists (Estonia first): who we wrote to, who replied, who agreed to an interview, and whether an article came out.'],communities:['Outreach','Historical Communities','Teacher, history and map communities: where we posted, who replied, how many testers and visits it brought.'],templates:['Writing workspace','Templates & Letters','Edit, personalise and analyse letters, forms and abstracts before sending.']};
+const META={progress:['Roadmap & Jira','Project progress','Roadmap for three directions — maps at ≈80 in every period, Map Builder to a paid product, academics and the university package — plus Jira analytics: delivery and team performance.'],rivals:['Competitive intelligence','Rivals analysis','Who else makes historical maps, what is new, what we can take — and where Historica is better or worse.'],analytics:['Dashboards','Analytics','Website, map, funnels, social and newsletter — “Data not enough to show” where something is not collected yet.'],testers:['User research','Map Builder Testers','Who tests, where they come from, and how much feedback we got.'],conferences:['Events','Conferences','Upcoming conferences, cost, whether we applied, and the outcome.'],grants:['Funding','Grants & Funding','Pipeline fed by historica-grant-bot — what to apply with, did we apply, were we accepted.'],academia:['Partnerships','Academic Outreach','Universities, contacts, who we wrote to, and status.'],bloggers:['Outreach','YouTube Bloggers','History YouTubers: what they cover, whether they use maps, how to reach them, and where our conversation stands.'],journalists:['Outreach / PR','Scientific journalists','Science, technology and culture journalists (Estonia first): who we wrote to, who replied, who agreed to an interview, and whether an article came out.'],communities:['Outreach','Historical Communities','Teacher, history and map communities: where we posted, who replied, how many testers and visits it brought.'],templates:['Writing workspace','Templates & Letters','Edit, personalise and analyse letters, forms and abstracts before sending.']};
 
-/* Analytics — two views: Public (what the website shows) and Expected (what we plan to measure) */
+/* Analytics — Common, Website, Map, Funnels, Social & Newsletter */
 const NO='Data not enough to show';
 const TRACKING_LIVE=false; // flip to true once the P0 events from the tracking spec are flowing
 const nodata=(title,need,h=110)=>card(`<h2 style="margin-bottom:8px">${title}${need?` <span class="tag">needs ${need}</span>`:''}</h2><div class="mock" style="height:${h}px">${NO}</div>`);
 const nostat=(label,need)=>stat(label,`<span style="font-size:15px;font-weight:600">${NO}</span>`,need?'needs '+need:'');
-const funnelNo=i=>nodata(PRESETS[i][0]+' (funnel)',PRESETS[i][1].join(' → '),90);
 const noCell=`<span class="muted">${NO}</span>`;
 function analytics(){const fn=aTab==='funnels';
- const subs=`<div class="tabs">${[['pages','Pages'],['website','Website'],['map','Map'],['social','Social & Newsletter'],['publicity','Publicity'],['builder','Map Builder users'],['funnels','Funnels']].map(([k,l])=>`<button class="tab ${aTab===k?'active':''}" onclick="aTab='${k}';render()">${l}</button>`).join('')}</div>`;
- const note=fn?'':`<div class="note" style="margin:14px 0">Everything we measure and plan to measure. Website and map traffic come from Google Analytics (synced automatically, or press ↻ Update above). Where a number is not collected yet, the card says <b>${NO}</b> and names what is needed (tracking events from the spec, UTM links, or the Facebook / LinkedIn collectors).</div>`;
- const body=fn?funnels():({pages:pagesX,website:siteX,map:mapX,social:socialX,publicity:pubX,builder:builderX}[aTab])();
+ const subs=`<div class="tabs">${[['common','Common'],['website','Website'],['map','Map'],['funnels','Funnels'],['social','Social & Newsletter']].map(([k,l])=>`<button class="tab ${aTab===k?'active':''}" onclick="aTab='${k}';render()">${l}</button>`).join('')}</div>`;
+ const note=fn?'':`<div class="note" style="margin:14px 0">Everything we measure and plan to measure. Website and map traffic come from Google Analytics and AWS CloudWatch (synced automatically, or press ↻ Update above). Where a number is not collected yet, the card says <b>${NO}</b> and names what is needed (tracking events from the spec, UTM links, or the Facebook / LinkedIn collectors).</div>`;
+ const body=fn?funnels():({common:commonX,website:siteX,map:mapX,social:socialX}[aTab])();
  return `${subs}${gaBar()}${note}${body}`}
 /* ---- Social followers: typed in by hand; every change is a dated row, the hub sums the latest of each network ---- */
 const folTs=f=>f.ts||((f.date||'1970-01-01')+'T00:00:00.000Z');
@@ -440,7 +440,6 @@ function followersCard(){const f=fol(),h=folHist(),d=n=>{const r=h.filter(x=>x.n
  const hist=[...h].reverse().slice(0,12);
  return card(`<div class="sectionhead"><h2>Followers · enter by hand</h2></div>
  <div class="actions" style="margin-bottom:12px">${['Facebook','LinkedIn'].map(n=>`<label class="muted">${n} <input class="inl" type="number" min="0" style="width:110px" value="${folN(n)}" onchange="setFol('${n}',this.value)"></label><span class="muted">updated ${d(n)}</span>`).join('')}</div>
- <div class="stats">${stat('All followers',folFmt(f.total),folSub(f))}</div>
  ${f.total?bars([['Facebook',Math.round(f.fb/f.total*100),folFmt(f.fb)],['LinkedIn',Math.round(f.li/f.total*100),folFmt(f.li)]]):''}
  <div class="muted" style="margin:8px 0">Change a number and press Enter or click away: it is saved as a new dated entry and the total and the chart update.</div>
  <details><summary class="muted" style="cursor:pointer">History of entries (${h.length})</summary>${table(['When','Network','Followers',''],hist.map(x=>[new Date(folTs(x)).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}),x.name,folFmt(x.count),`<button class="ibtn" title="Delete entry" onclick="delFol('${x._id}')">🗑</button>`]))}</details>`)}
@@ -453,45 +452,45 @@ function pageGroups(rows){const G=PAGE_GROUPS.map(([k,l])=>({k,l,m:new Map(),vie
   for(const t of [o,g]){t.views+=r.screenPageViews||0;t.users+=r.activeUsers||0;t.secs+=r.userEngagementDuration||0}}
  return G.filter(g=>g.views).sort((a,b)=>b.views-a.views)}
 const secsPer=x=>x.users?Math.round(x.secs/x.users)+' s':'–';
-function pagesX(){const d=GA&&GA.data;if(!d||!d.content)return nodata('Most visited pages',gaNeed(),170);
- const G=pageGroups(d.content),all=G.reduce((t,g)=>t+g.views,0)||1,F=d.siteToMap||{},T=F.RESERVED_TOTAL;
- const rate=x=>x&&x.website?Math.round(x.map/x.website*100)+'%':'–';
- const funnel=T?`<div class="stats">${stat('Website → map',rate(T),gaN(T.map)+' of '+gaN(T.website)+' website visitors · 90d')}${['desktop','mobile','tablet'].map(k=>stat('Website → map · '+k,rate(F[k]),F[k]?gaN(F[k].map)+' of '+gaN(F[k].website):'')).join('')}</div>`:nodata('Website → map','GA funnel report',60);
- return `${funnel}${card(`<h2 style="margin-bottom:10px">Most visited sections <span class="tag">90 days</span></h2>${table(['Section','Page views','Share','Active time per user, per page'],G.map(g=>[`<b>${g.l}</b>`,gaN(g.views),(g.views/all*100).toFixed(1)+'%',secsPer(g)]))}`)}
- ${G.map(g=>`<div style="margin-top:16px">${card(`<h2 style="margin-bottom:10px">${g.l} <span class="tag">by page views</span></h2>${shareTable('pg_'+g.k,['Page','Page views','Users','Active time per user'],[...g.m.values()].sort((a,b)=>b.views-a.views).map(p=>[esc(p.path),gaN(p.views),gaN(p.users),secsPer(p)]))}`)}</div>`).join('')}
- <div class="muted" style="margin-top:10px">Parts inside a page are not measured yet (needs section_viewed and section_engagement events).</div>`}
-function siteX(){return `<div class="stats">${gaUsers('site','Website visitors · 30d')}${cwUsers('Map visitors · 30d')}${stat('Social followers',folFmt(fol().total),folSub(fol()))}${stat('Newsletter','5,000+','subscribers')}</div>
+const pageTable=g=>`<div style="margin-top:16px">${card(`<h2 style="margin-bottom:10px">${g.l} <span class="tag">by page views · 90 days</span></h2>${shareTable('pg_'+g.k,['Page','Page views','Users','Active time per user'],[...g.m.values()].sort((a,b)=>b.views-a.views).map(p=>[esc(p.path),gaN(p.views),gaN(p.users),secsPer(p)]))}`)}</div>`;
+/** Most visited pages of one side: 'site' (blog, news, main pages) or 'map' */
+function pagesOf(side){const d=GA&&GA.data;if(!d||!d.content)return nodata('Most visited pages',gaNeed(),170);
+ const G=pageGroups(d.content).filter(g=>(g.k==='map')===(side==='map')),all=G.reduce((t,g)=>t+g.views,0)||1;
+ const sections=side==='map'?'':card(`<h2 style="margin-bottom:10px">Most visited sections <span class="tag">90 days</span></h2>${table(['Section','Page views','Share','Active time per user, per page'],G.map(g=>[`<b>${g.l}</b>`,gaN(g.views),(g.views/all*100).toFixed(1)+'%',secsPer(g)]))}`);
+ return `${sections}${G.map(pageTable).join('')}<div class="muted" style="margin-top:10px">Parts inside a page are not measured yet (needs section_viewed and section_engagement events).</div>`}
+/* Common: website and map visitors, rolling 12 months (the current month and the 11 before it) */
+const monthKeys=()=>{const t=new Date();return Array.from({length:12},(_,i)=>new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()-11+i,1)).toISOString().slice(0,7))};
+/** average visitors per day in each month, over the complete days that have data (today is left out) */
+function monthly(rows,f){const today=new Date().toISOString().slice(0,10);
+ return monthKeys().map(m=>{const v=(rows||[]).filter(r=>{const d=isoD(r.date);return d.startsWith(m)&&d<today&&f(r)!=null});return v.length?{avg:Math.round(v.reduce((t,r)=>t+f(r),0)/v.length),days:v.length}:null})}
+function commonX(){const site=gaScope('site'),map=gaScope('map');
+ const sets=[{name:'Website (Google)',m:monthly(site&&site.sc.daily,r=>r.activeUsers)},{name:'Map (AWS)',m:monthly(cwDaily(),r=>r.visitors)},{name:'Map (Google)',m:monthly(map&&map.sc.daily,r=>r.activeUsers)}];
+ const M=monthKeys(),lab=(m,o)=>new Date(m+'-01T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',...o});
+ const has=sets.some(x=>x.m.some(Boolean));
+ const chart=has?card(`<div class="sectionhead"><h2>Visitors per day, by month</h2><span class="muted">average · last 12 months</span></div>${line(sets.map(x=>({name:x.name,d:x.m.map(v=>v?v.avg:null)})),220,null,M.map(m=>({x:lab(m,{month:'short'}),t:lab(m,{month:'long',year:'numeric'})})))}
+ <div style="margin-top:14px">${table(['Month',...sets.map(x=>x.name)],M.map((m,i)=>[`<b>${lab(m,{month:'short',year:'numeric'})}</b>`,...sets.map(x=>{const v=x.m[i];if(!v)return '<span class="muted">–</span>';const full=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate();return gaN(v.avg)+(v.days<full?` <span class="muted">(${v.days} days)</span>`:'')})]))}</div>
+ <div class="muted" style="margin-top:8px">Google counts visitors with Google Analytics; AWS counts them in CloudWatch, so the two map lines differ. A month with fewer days than the calendar shows the number of days used.</div>`):nodata('Visitors per day, by month',gaNeed(),220);
+ return `<div class="stats">${gaUsers('site','Website visitors · 30d')}${cwUsers('Map visitors · 30d')}</div>${chart}`}
+function siteX(){return `<div class="stats">${nostat('CTR website → map','map_cta_clicked')}${nostat('Donation conversion','donation_completed')}${gaActive('site')}${nostat('Avg donation','payment webhook')}</div>
  <div class="grid">${gaWeeklyCard('Weekly visitors',[{name:'Website',d:gaWeekly('site')}])}${gaSources('site','Traffic sources')}</div>
  ${gaSourcesAll('site','All traffic sources · website')}
- <div class="stats">${nostat('CTR website → map','map_cta_clicked')}${nostat('Donation conversion','donation_completed')}${gaActive('site')}${nostat('Avg donation','payment webhook')}</div>
- <div class="grid eq">${gaTable('site','Top pages','pages','Page','pagePath')}${gaTable('site','Countries','countries','Country','country')}</div>
- <div class="grid eq">${funnelNo(0)}${funnelNo(3)}</div>`}
+ <div style="margin-top:16px">${gaTable('site','Countries','countries','Country','country')}</div>
+ ${pagesOf('site')}`}
 function mapX(){
- return `<div class="stats">${cwUsers('Map visitors · 30d')}</div>
- ${cwStats()}<div class="grid">${cwChart()}${gaWeeklyCard('Map visitors, weekly',[{name:'Map',d:cwWeekly()}],cwNeed(),'AWS CloudWatch')}</div>
+ return `${cwStats()}<div class="grid">${cwChart()}${gaWeeklyCard('Map visitors, weekly',[{name:'Map',d:cwWeekly()}],cwNeed(),'AWS CloudWatch')}</div>
  ${gaSourcesAll('map','All traffic sources · map')}
- <div class="grid eq">${gaTable('map','Countries · map','countries','Country','country')}${gaTable('map','Top pages · map','pages','Page','pagePath')}</div>
- <div class="grid eq">${nodata('Most explored periods','year_selected')}${nodata('Tool usage','tool_used')}</div>
- <div class="grid eq">${funnelNo(4)}${funnelNo(6)}</div>`}
+ <div style="margin-top:16px">${gaTable('map','Countries · map','countries','Country','country')}</div>
+ ${pagesOf('map')}
+ <div class="grid eq">${nodata('Most explored periods','year_selected')}${nodata('Tool usage','tool_used')}</div>`}
 function socialX(){const ch=['Facebook','LinkedIn','Newsletter'];
  return `<div class="stats five">${stat('Social followers',folFmt(fol().total),folSub(fol()))}${stat('Newsletter subscribers','5,000+','')}${nostat('Comments · 30d','fb.py / linkedin.py')}${nostat('Clicks → website','UTM links')}${nostat('Clicks → map','UTM links')}</div>
+ <div class="stats">${stat('Published articles','70+','since launch')}${stat('Contributing authors','45+','guest + core')}${nostat('Articles · last 90d','publication dates')}${nostat('Avg reads / article','article_viewed')}</div>
  ${followersCard()}
  <div class="grid">${folChart()}${nodata('Clicks to map, share by channel','UTM links',170)}</div>
  ${card(`<h2 style="margin-bottom:10px">Channels · last 30 days</h2>${table(['Channel','Audience','Comments','→ Website','→ Map','Map click rate'],ch.map(c=>[`<b>${c}</b>`,noCell,noCell,noCell,noCell,noCell]))}`)}
  <div class="grid eq" style="margin-top:16px">${nodata('Followers · median age','Facebook insights (fb.py)')}${nodata('Followers · country','Facebook / LinkedIn (fb.py, linkedin.py)')}</div>
- <div class="grid eq">${nodata('Followers · occupation (job function, seniority)','LinkedIn (linkedin.py)')}${nodata('Comments under posts','fb.py / linkedin.py')}</div>
- <div class="grid eq">${funnelNo(1)}${nodata('Best posts','UTM per post')}</div>`}
-function pubX(){return `<div class="stats">${stat('Published articles','70+','since launch')}${stat('Contributing authors','45+','guest + core')}${nostat('Articles · last 90d','publication dates')}${nostat('Avg reads / article','article_viewed')}</div>
- <div class="grid">${nodata('Articles published per month','publication dates',170)}${nodata('Authors by background','author records',170)}</div>
- ${nodata('Top articles','article_viewed, map_cta_clicked',120)}
- <div style="margin-top:16px">${nodata('Article → Map (funnel)','article_viewed → map_cta_clicked → map_opened → year_selected',90)}</div>`}
-function builderX(){const T=S.testers,n=T.length,maps=T.reduce((x,t)=>x+(+t.maps||0),0),real=T.some(t=>t.ext==='confluence'||+t.maps>0),builders=T.filter(t=>+t.maps>0),by={};
- const iv=T.filter(t=>t.iv==='Yes').length,fbN=T.filter(t=>t.fb&&t.fb!=='None').length,ch={Email:0,'Google Form':0,Interview:iv};T.forEach(t=>{if(t.fb==='Email'||t.fb==='All')ch.Email++;if(t.fb==='Google Form'||t.fb==='All')ch['Google Form']++});
- builders.forEach(t=>by[t.role]=(by[t.role]||0)+(+t.maps||0));const roles=Object.entries(by).sort((x,y)=>y[1]-x[1]);
- return `<div class="stats">${n?stat('Map Builder users',n,'beta testers · live from Testers tab'):nostat('Map Builder users','mapbuilder_signup')}${real?stat('Maps built',maps,'sum over testers'):nostat('Maps built','Testers tab: built maps, or map_created')}${real&&n?stat('Maps / tester',(maps/n).toFixed(1),'average'):nostat('Maps / user','map_created')}${real?stat('Built at least one map',builders.length,pct(builders.length,n)+' of testers'):nostat('Built at least one map','Testers tab: built maps')}</div>
- ${n?`<div class="stats">${stat('Interviewed',iv,pct(iv,n)+' of testers')}${stat('Gave feedback',fbN,pct(fbN,n)+' of testers')}${stat('Feedback by email',ch.Email,pct(ch.Email,n))}${stat('Feedback by Google Form',ch['Google Form'],pct(ch['Google Form'],n))}</div>`:''}
- <div class="grid">${nodata('Users and maps built, weekly','mapbuilder_signup, map_created (dates)',170)}${real&&roles.length?card(`<h2 style="margin-bottom:8px">Who builds maps <span class="tag now">beta testers</span></h2>${bars(roles.map(([k,v])=>[k,Math.round(v/maps*100),v+' maps']))}<div class="muted">Maps built by role, from the Testers tab.</div>`):nodata('Who builds maps','Testers tab: built maps per tester',170)}</div>
- <div class="grid eq">${funnelNo(2)}${nodata('Where users drop','builder events')}</div>`}
+ <div class="grid eq">${nodata('Followers · occupation (job function, seniority)','LinkedIn (linkedin.py)')}${nodata('Best posts','UTM per post')}</div>
+ <div class="grid eq">${nodata('Articles published per month','publication dates',170)}${nodata('Authors by background','author records',170)}</div>`}
 /* Funnels */
 /* the one funnel that is measurable today: page views on both sites, from Google Analytics */
 function realSiteMap(){const F=GA&&GA.data&&GA.data.siteToMap,T=F&&F.RESERVED_TOTAL;if(!T)return nodata('Website → Map · real data',gaNeed(),90);
@@ -846,7 +845,7 @@ async function runUpdate(id){
  return runAll(id)}
 let GA=null,gaLoading=false,gaAuto=false;
 async function loadGa(){try{GA=await api('/api/ga')}catch(e){if(e.message==='login')return;GA={error:e.message}}if(page==='analytics'||page==='communities')render();
- const d=GA&&GA.data,w=GA&&GA.cw;if(GA&&!gaAuto&&((GA.configured&&(!d||!d.scopes||!(d.scopes.site&&d.scopes.site.sources)||!d.content||Date.now()-new Date(d.at)>12*36e5))||(w&&w.configured&&(!w.data||Date.now()-new Date(w.data.at)>12*36e5)))){gaAuto=true;syncGaNow()}}
+ const d=GA&&GA.data,w=GA&&GA.cw;if(GA&&!gaAuto&&((GA.configured&&(!d||!d.scopes||!(d.scopes.site&&d.scopes.site.sources)||!d.content||d.v!==2||Date.now()-new Date(d.at)>12*36e5))||(w&&w.configured&&(!w.data||Date.now()-new Date(w.data.at)>12*36e5)))){gaAuto=true;syncGaNow()}}
 const gaBar=()=>{if(!GA)return '';const rs=runState.ga||{},d=GA.data;
  if(GA.error)return `<div class="note warn" style="margin:10px 0">Cannot read Google Analytics status: ${esc(GA.error)}</div>`;
  if(!GA.configured)return `<div class="note warn" style="margin:10px 0"><b>Google Analytics is not connected yet</b>, so traffic numbers show “${NO}”. In Vercel → Settings → Environment Variables add <code>GA_PROPERTY_ID</code> and <code>GA_SERVICE_ACCOUNT_JSON</code> (whole key file; the account needs the <b>Viewer</b> role), then redeploy.</div>`;

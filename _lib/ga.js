@@ -86,7 +86,7 @@ export async function fetchSnapshot() {
   const token = await accessToken();
   const R = (b) => report(token, b);
   const orderBy = [{ metric: { metricName: 'sessions' }, desc: true }];
-  const snap = { property: propertyId(), at: new Date().toISOString() };
+  const snap = { v: 2, property: propertyId(), at: new Date().toISOString() };
   // totals for 7 / 30 / 90 days (one row per range)
   const tot = await R({
     dateRanges: [{ startDate: '7daysAgo', endDate: 'today', name: 'd7' }, { startDate: '30daysAgo', endDate: 'today', name: 'd30' }, { startDate: '90daysAgo', endDate: 'today', name: 'd90' }],
@@ -108,7 +108,7 @@ export async function fetchSnapshot() {
       dateRanges: [{ startDate: '7daysAgo', endDate: 'today', name: 'd7' }, { startDate: '30daysAgo', endDate: 'today', name: 'd30' }, { startDate: '60daysAgo', endDate: '31daysAgo', name: 'p30' }, { startDate: '90daysAgo', endDate: 'today', name: 'd90' }],
       metrics: ['activeUsers', 'newUsers', 'sessions', 'engagedSessions', 'screenPageViews', 'userEngagementDuration', 'averageSessionDuration'].map((n) => ({ name: n })),
     });
-    S.daily = await F({ dateRanges: range('181daysAgo'), dimensions: [{ name: 'date' }], metrics: ['activeUsers', 'sessions'].map((n) => ({ name: n })), orderBys: [{ dimension: { dimensionName: 'date' } }], limit: 400 });
+    S.daily = await F({ dateRanges: range('396daysAgo'), dimensions: [{ name: 'date' }], metrics: ['activeUsers', 'sessions'].map((n) => ({ name: n })), orderBys: [{ dimension: { dimensionName: 'date' } }], limit: 500 });
     for (const [k, dims] of Object.entries({ channels: ['sessionDefaultChannelGroup'], devices: ['deviceCategory'], returning: ['newVsReturning'], countries: ['country'], pages: ['pagePath'] })) {
       S[k] = await F({ dateRanges: range('29daysAgo'), dimensions: dims.map((n) => ({ name: n })), metrics: M.map((n) => ({ name: n })), orderBys: orderBy, limit: 20 });
     }
