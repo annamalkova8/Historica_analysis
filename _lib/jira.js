@@ -1,4 +1,4 @@
-// Jira Cloud sync (read-only). Pulls issues with the REST API and stores them as records of kind "jira"
+// Jira Cloud. The sync is read-only; createTask() below is the one write. Sync pulls issues with the REST API and stores them as records of kind "jira"
 // (id "jira_<KEY>"). The UI computes project progress and team performance from these rows.
 //
 // Env: JIRA_BASE_URL (https://yourteam.atlassian.net), JIRA_EMAIL, JIRA_API_TOKEN (id.atlassian.com -> Security -> API tokens),
@@ -86,6 +86,65 @@ export async function syncJira(trigger = 'manual') {
   }
   await q('UPDATE runs SET finished_at=now(), found=$2, added=$2, error=$3 WHERE id=$1', [run.id, count, error]);
   return { count, error };
+}
+
+/* ---- "Take to tasks": the only write to Jira. A rival feature becomes an issue under the hub epic, assigned, in Research. ---- */
+const HUB_EPIC = /(^|[^a-zа-яё])(хаб|hub)([^a-zа-яё]|$)/i;
+
+async function jiraApi(path, body) {
+  const auth = 'Basic ' + Buffer.from(`${process.env.JIRA_EMAIL}:${process.env.JIRA_API_TOKEN}`).toString('base64');
+  const r = await fetch(`${base()}/rest/api/3/${path}`, {
+    method: body ? 'POST' : 'GET', headers: { authorization: auth, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({})); // a transition answers 204 with no body
+  if (!r.ok) throw new Error(`Jira ${r.status}: ${(j.errorMessages || []).join('; ') || (j.errors && Object.values(j.errors).join('; ')) || r.statusText}`);
+  return j;
+}
+
+/** Env (all optional): JIRA_HUB_EPIC (epic key), JIRA_ASSIGNEE (display name), JIRA_RESEARCH_STATUS. */
+export async function createTask({ summary, description }) {
+  if (!(base() && process.env.JIRA_EMAIL && process.env.JIRA_API_TOKEN)) throw new Error('Jira is not configured (set JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN in Vercel)');
+  const title = String(summary || '').replace(/\s+/g, ' ').trim().slice(0, 250);
+  if (!title) throw new Error('The task has no title');
+
+  // Everything is looked up before the issue is created, so a wrong name leaves nothing half-made in Jira.
+  let epic = String(process.env.JIRA_HUB_EPIC || '').trim();
+  if (!epic) {
+    const p = projectRef().replace(/"/g, '');
+    const found = (await jiraApi('search/jql', { jql: `${p ? `project = "${p}" AND ` : ''}issuetype = Epic ORDER BY created ASC`, maxResults: 100, fields: ['summary'] })).issues || [];
+    const hubs = found.filter((i) => HUB_EPIC.test(i.fields?.summary || ''));
+    epic = (hubs.find((i) => /^(хаб|hub)$/i.test(i.fields.summary.trim())) || hubs[0])?.key;
+    if (!epic) throw new Error('No epic named Хаб / Hub was found in Jira (or set JIRA_HUB_EPIC to its key)');
+  }
+  const project = epic.split('-')[0];
+
+  const name = String(process.env.JIRA_ASSIGNEE || 'Anna Malkova').trim();
+  const people = await jiraApi(`user/assignable/search?project=${encodeURIComponent(project)}&query=${encodeURIComponent(name)}`);
+  const person = people.find((u) => String(u.displayName).toLowerCase() === name.toLowerCase()) || (people.length === 1 ? people[0] : null);
+  if (!person) throw new Error(`Jira user "${name}" was not found in project ${project} (set JIRA_ASSIGNEE to the exact name in Jira)`);
+
+  const types = ((await jiraApi(`project/${encodeURIComponent(project)}`)).issueTypes || []).filter((t) => !t.subtask && !(t.hierarchyLevel > 0));
+  const type = types.find((t) => /^(task|задача)$/i.test(t.name)) || types[0];
+  if (!type) throw new Error(`Project ${project} has no task issue type`);
+
+  const paragraphs = String(description || '').split('\n').filter(Boolean).map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] }));
+  const { key } = await jiraApi('issue', { fields: {
+    project: { key: project }, parent: { key: epic }, issuetype: { id: type.id }, summary: title, assignee: { accountId: person.accountId },
+    ...(paragraphs.length ? { description: { type: 'doc', version: 1, content: paragraphs } } : {}),
+  } });
+
+  const out = { key, url: `${base()}/browse/${key}`, warning: '' };
+  const column = String(process.env.JIRA_RESEARCH_STATUS || 'Research').trim().toLowerCase();
+  try {
+    const list = (await jiraApi(`issue/${key}/transitions`)).transitions || [];
+    const move = list.find((t) => [t.to?.name, t.name].some((n) => String(n).toLowerCase() === column));
+    if (move) await jiraApi(`issue/${key}/transitions`, { transition: { id: move.id } });
+    else out.warning = `${key} was created, but it could not be moved to "${column}". Available: ${list.map((t) => t.to?.name || t.name).join(', ') || 'none'}. Move it by hand or set JIRA_RESEARCH_STATUS.`;
+  } catch (e) {
+    out.warning = `${key} was created, but moving it to "${column}" failed: ${e.message}`;
+  }
+  return out;
 }
 
 export async function jiraStatus() {

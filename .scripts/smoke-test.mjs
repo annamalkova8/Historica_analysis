@@ -151,6 +151,22 @@ assert.equal(seen.auth, 'Basic ' + Buffer.from('a@b.c:tok').toString('base64'));
 globalThis.fetch = async () => ({ ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({}) });
 jr = await call('jira', { method: 'POST', headers: auth });
 assert.equal(jr.code, 502); assert.match(jr.json.error, /401.*revoked/);
+// "Take to tasks": issue under the hub epic, assigned, moved to Research
+const calls = [];
+globalThis.fetch = async (url, o) => {
+  const path = url.split('/rest/api/3/')[1], body = o.body && JSON.parse(o.body); calls.push({ path, body });
+  const json = path === 'search/jql' ? { issues: [{ key: 'DEV-1', fields: { summary: 'Maps' } }, { key: 'DEV-7', fields: { summary: 'Хаб' } }] }
+    : path.startsWith('user/') ? [{ accountId: 'a1', displayName: 'Anna Malkova' }]
+    : path.startsWith('project/') ? { issueTypes: [{ id: '10', name: 'Epic', hierarchyLevel: 1 }, { id: '11', name: 'Task', hierarchyLevel: 0 }] }
+    : path === 'issue' ? { key: 'DEV-99' }
+    : { transitions: [{ id: '31', name: 'Research', to: { name: 'Research' } }] };
+  return { ok: true, status: 200, json: async () => json };
+};
+jr = await call('jira', { method: 'POST', headers: auth, body: { task: { summary: 'Geacron: export', description: 'Rival: Geacron' } } });
+assert.equal(jr.json.key, 'DEV-99', JSON.stringify(jr.json)); assert.equal(jr.json.warning, '');
+const made = calls.find((c) => c.path === 'issue').body.fields;
+assert.deepEqual([made.parent.key, made.assignee.accountId, made.issuetype.id], ['DEV-7', 'a1', '11']);
+assert.deepEqual(calls.at(-1).body, { transition: { id: '31' } });
 globalThis.fetch = realFetch;
 for (const k of ['JIRA_BASE_URL', 'JIRA_EMAIL', 'JIRA_API_TOKEN']) delete process.env[k];
 
