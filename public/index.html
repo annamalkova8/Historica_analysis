@@ -1036,7 +1036,8 @@ function mqCoverCard(){const C=mqCover(),P=MQ_PLAN,pc=v=>C.total?Math.round(v/C.
 function testerFunnel(){const T=S.testers;
  return card(`<div class="sectionhead"><h2>Beta tester funnel</h2><span class="muted">live from Map Builder Testers · ${T.length} testers</span></div>${T.length?funnelSvg('Interview → Registered → Feedback',[{l:'Interview',n:T.filter(t=>t.iv==='Yes').length},{l:'Registered',n:T.filter(t=>t.reg==='Yes').length},{l:'Feedback',n:T.filter(t=>t.fb&&t.fb!=='None').length}]):'<div class="muted">No testers yet.</div>'}<div class="note">Each step counts testers marked there (Interview = Yes, Registered = Yes, Feedback = any channel); % is versus the previous step.</div>`)}
 /* ---- Roadmap: Jira epics (development) + one track per hub tab ---- */
-const RM_COLS=['Now','Next','Done'],RM_MAX=4;
+const RM_COLS=['Done','In progress','Next'],RM_MAX=4;
+const rmOrder=([now,next,done])=>[done,now,next]; // rows are built as [in progress, next, done]; shown in the order of RM_COLS
 const HUB_EPIC=/(^|[^a-zа-яё])(хаб|hub)([^a-zа-яё]|$)/i; // the Jira epic about this hub is left out: the hub tabs below replace it
 const isEpic=i=>/^(epic|эпик)$/i.test(i.type||'');
 const ym=()=>todayS().slice(0,7);
@@ -1050,14 +1051,14 @@ function jiraEpics(){const J=JI(),by=new Map(J.map(i=>[i.key,i])),E=new Map(),lo
  const epics=[...E.values()].filter(e=>!HUB_EPIC.test(e.name));
  return {epics,loose,issues:[...epics.flatMap(e=>e.items),...loose]}}
 const epicCol=e=>e.cat==='done'?2:e.cat==='indeterminate'||e.items.some(i=>i.cat!=='new')?0:1;
-/** One row per epic, like the hub tabs: its issues in Now (in progress) / Next (to do) / Done. "+N more" opens the rest in place. */
+/** One row per epic, like the hub tabs: its issues in Done / In progress / Next (to do). "+N more" opens the rest in place. */
 const rmMore={},EPIC_C=['#4e9bff','#5fd6b8','#c08bff','#f1c477','#f08a8a','#7fd98a','#8fb4ff','#ff9f6b'];
 function epicRow(e,n){const c=EPIC_C[n%EPIC_C.length],done=e.items.filter(i=>i.cat==='done'),total=e.items.length;
  const lab=`<div class="rml" style="--c:${c}">${link(e.name,e.url)}<small>Jira epic · ${total?done.length+'/'+total+' done':'no issues yet'}</small>${e.due?`<small class="${e.cat!=='done'&&e.due<todayS()?'trend warn':''}">due ${esc(e.due)}</small>`:''}${total?`<div class="track" style="margin-top:6px"><div class="fill" style="width:${Math.round(done.length/total*100)}%"></div></div>`:''}</div>`;
  const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999');
  const cols=[e.items.filter(i=>i.cat==='indeterminate').sort(byDue),e.items.filter(i=>i.cat!=='done'&&i.cat!=='indeterminate').sort(byDue),done.sort((a,b)=>String(b.resolved).localeCompare(String(a.resolved)))];
  const item=i=>`<div class="rmi" style="--c:${c}"><b>${link(i.summary,i.url)}</b><div class="muted">${esc([i.key,i.assignee].filter(Boolean).join(' · '))}${i.cat!=='done'&&i.due?` · <span class="${i.due<todayS()?'trend warn':''}">due ${esc(i.due)}</span>`:''}</div></div>`;
- return lab+cols.map((l,col)=>{const id=e.k+':'+col,open=rmMore[id];return `<div class="rmc">${(open?l:l.slice(0,RM_MAX)).map(item).join('')}${l.length>RM_MAX?`<button class="btn secondary small" onclick="rmMore['${esc(id)}']=${!open};render()">${open?'Show less':'+'+(l.length-RM_MAX)+' more'}</button>`:''}</div>`}).join('')}
+ return lab+rmOrder(cols).map((l,col)=>{const id=e.k+':'+col,open=rmMore[id];return `<div class="rmc">${(open?l:l.slice(0,RM_MAX)).map(item).join('')}${l.length>RM_MAX?`<button class="btn secondary small" onclick="rmMore['${esc(id)}']=${!open};render()">${open?'Show less':'+'+(l.length-RM_MAX)+' more'}</button>`:''}</div>`}).join('')}
 /** A hub-tab card: list = [{t:title, s:small text}] */
 const hubItem=(t,s,c)=>`<div class="rmi" style="--c:${c}"><b>${esc(t)}</b>${s?`<div class="muted">${esc(s)}</div>`:''}</div>`;
 function hubCell(list,page,c){return list.slice(0,RM_MAX).map(x=>hubItem(x.t,x.s,c)).join('')+(list.length>RM_MAX?`<button class="btn secondary small" onclick="go('${page}')">+${list.length-RM_MAX} more</button>`:'')}
@@ -1101,7 +1102,7 @@ function hubTracks(){const vis=a=>(a||[]).filter(x=>!x.hidden),td=todayS();
 function rmBoard(J){const lab=(name,sub,c)=>`<div class="rml" style="--c:${c}">${esc(name)}<small>${esc(sub)}</small></div>`;
  const head='<div></div>'+RM_COLS.map(c=>`<div class="rmq">${c}</div>`).join('');
  const dev=[...J.epics].sort((a,b)=>epicCol(a)-epicCol(b)||(a.due||'9999').localeCompare(b.due||'9999')).map(epicRow).join(''); // epics in work first, finished last
- const rows=hubTracks().map(([name,sub,c,page,cols])=>lab(name,sub,c)+cols.map(l=>`<div class="rmc">${hubCell(l,page,c)}</div>`).join('')).join('');
+ const rows=hubTracks().map(([name,sub,c,page,cols])=>lab(name,sub,c)+rmOrder(cols).map(l=>`<div class="rmc">${hubCell(l,page,c)}</div>`).join('')).join('');
  return `<div style="overflow:auto"><div class="rm">${head}${dev}${rows}</div></div>`}
 function roadmapView(){const J=jiraEpics(),I=J.issues,has=JI().length,open=I.filter(i=>i.cat!=='done');
  const loose=J.loose.filter(i=>i.cat!=='done').length;
