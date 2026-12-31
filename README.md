@@ -31,7 +31,7 @@ Dashboards, trackers and AI search services for Historica.
 ## How it works
 - `public/index.html` — the hub UI. It syncs every edit to Postgres through `/api/sync` (only changed rows).
 - `api/*.js` — Vercel Functions: `login`, `state`, `sync`, `services`, `run`, `cron`.
-- `funds/`, `conferences/`, `communities/` — the three pipelines: profile + fixed sources + free-text queries → OpenAI (Responses API + `web_search` tool, `gpt-5-nano`, as in the bot) → JSON → filter → de-duplicate → `records` table. Fund search keeps the bot's rules (no consortium calls, no fellowships/fashion/volunteering, one-off programmes skipped once applied).
+- `funds/`, `conferences/`, `communities/` — the three pipelines: profile + fixed sources + free-text queries → OpenAI (Responses API + `web_search` tool, `gpt-6-luna` unless `OPENAI_MODEL` says otherwise) → JSON → filter → de-duplicate → `records` table. Fund search keeps the bot's rules (no consortium calls, no fellowships/fashion/volunteering, one-off programmes skipped once applied).
 - Sources, queries and the profile of each service live in code (`funds/`, `conferences/`, `communities/`, `rivals/`); the `/api/services` endpoint can still override them, but the UI page for it was removed.
 - Cron (`vercel.json`, daily 06:00 UTC): each service checks its next `CRON_CHUNK` (default 3) sources, then the cursor moves on. Every source is revisited every few days. Vercel Hobby allows daily crons.
 

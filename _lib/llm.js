@@ -1,5 +1,6 @@
 // OpenAI Responses API with the built-in web_search tool (same settings as historica-grant-bot/config.py).
-const MODEL = () => process.env.OPENAI_MODEL || 'gpt-5-nano';
+// gpt-5-nano was shut down on 2026-12-11, so a leftover OPENAI_MODEL=gpt-5-nano also gets the replacement.
+const MODEL = () => { const m = process.env.OPENAI_MODEL; return !m || m.startsWith('gpt-5-nano') ? 'gpt-6-luna' : m; };
 const MAX_OUTPUT_TOKENS = 6000;   // reasoning tokens count against this, so keep effort low
 const MAX_TOOL_CALLS = 5;
 const REASONING_EFFORT = process.env.OPENAI_REASONING_EFFORT || 'low';
