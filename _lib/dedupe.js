@@ -61,10 +61,18 @@ export function sameJournalist(a, b) {
   return !!n(a.name) && n(a.name) === n(b.name) && n(a.outlet) === n(b.outlet);
 }
 
+const GENERIC = new Set('the app apps atlas interactive website online project platform web ios android com org www'.split(' '));
+
 export function sameRival(a, b) {
   const n = (x) => strip(x).replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
   const na = n(a.name), nb = n(b.name);
   if (na && na === nb) return true;
+  // "Geacron" = "Geacron Atlas" = "Geacron online"
+  const core = (x) => strip(x).replace(/\(.*?\)/g, ' ').split(/[^a-z0-9]+/).filter((w) => w && !GENERIC.has(w)).join('');
+  if (core(a.name) && core(a.name) === core(b.name)) return true;
+  // the same app in different App Store countries
+  const app = (x) => (String(x || '').match(/apps\.apple\.com\/.*\/id(\d+)/) || [])[1];
+  if (app(a.link) && app(a.link) === app(b.link)) return true;
   const ua = urlKey(a.link), ub = urlKey(b.link);
   if (ua && ua === ub && ua !== '#' && hasPath(ua)) return true;
   const host = (k) => k.split('/')[0];
@@ -72,10 +80,29 @@ export function sameRival(a, b) {
   return sameName(a.name, b.name);
 }
 
-const EMPTY = new Set(['', 'unknown', '?', 'to check', '—', 'tbd']);
+const EMPTY = new Set(['', '#', 'unknown', '?', 'to check', '—', 'tbd']);
 const MERGE_FIELDS = ['kind', 'market', 'whatNew', 'take', 'better', 'worse', 'link', 'deadline', 'sum', 'period', 'docs', 'note', 'oss', 'articles'];
 const progress = (d) => (d.applied === 'Yes' || d.applied === 'Planned' || (d.result && d.result !== '—') ? 1 : 0);
 const filled = (d) => Object.values(d).filter((v) => v !== undefined && !EMPTY.has(String(v).toLowerCase())).length;
+
+/** Rivals: copies usually describe the same product in other words, so every different text is kept, one per line. */
+export function combineRival(keep, drop) {
+  const rows = [keep, ...drop].map((r) => r.data), p = {};
+  const plain = (s) => strip(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  for (const [f, sep] of [['market', '\n'], ['whatNew', '\n'], ['take', '\n'], ['better', '; '], ['worse', '; ']]) {
+    let texts = [];
+    for (const d of rows) for (const part of String(d[f] ?? '').split(sep.trim() || '\n')) {
+      const t = part.trim(), k = plain(t);
+      if (!k || /^(nothing( found)?|unverified|unknown)$/.test(k)) continue;
+      if (texts.some((x) => ` ${plain(x)} `.includes(` ${k} `))) continue;       // already said
+      texts = [...texts.filter((x) => !` ${k} `.includes(` ${plain(x)} `)), t];   // the longer version replaces the shorter one
+    }
+    if (texts.length) p[f] = texts.join(sep);
+  }
+  const checked = rows.map((d) => String(d.lastChecked || '')).sort().pop();
+  if (checked) p.lastChecked = checked;
+  return p;
+}
 
 /** rows: [{id, data, created_at}] -> clusters of duplicates with the row to keep and the rows to hide. */
 export function findDuplicates(rows, same) {

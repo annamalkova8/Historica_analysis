@@ -344,7 +344,7 @@ async function settle(){for(let i=0;i<50&&(syncing||dirty);i++)await sleep(200)}
 async function dedupe(kind){await settle();let r;try{r=await api('/api/dedupe',{method:'POST',body:{kind}})}catch(e){if(e.message!=='login')alert('Duplicate check failed: '+e.message);return}
  if(!r.groups.length){alert('No duplicates found.');return}
  const lines=r.groups.slice(0,10).map(g=>'• keep "'+g.keep.slice(0,60)+'"\n    hide: '+g.drop.map(d=>'"'+d.slice(0,50)+'"').join(', ')+(g.neverShow?'  (and hide it too: you had hidden a copy)':'')).join('\n');
- if(!confirm(r.groups.length+' group(s) of duplicates found:\n\n'+lines+(r.groups.length>10?'\n…':'')+'\n\nDuplicates are only HIDDEN (filter: Hidden), never deleted, and the row you keep gets missing fields filled in. Continue?'))return;
+ if(!confirm(r.groups.length+' group(s) of duplicates found:\n\n'+lines+(r.groups.length>10?'\n…':'')+'\n\nDuplicates are only HIDDEN (filter: Hidden), never deleted, and the row you keep gets missing fields filled in'+(kind==='rivals'?' and the different texts of the copies combined':'')+'. Continue?'))return;
  try{const a=await api('/api/dedupe',{method:'POST',body:{kind,apply:true}});await refreshFromServer();alert(a.hidden+' duplicate row(s) hidden.')}catch(e){if(e.message!=='login')alert('Failed: '+e.message)}}
 function delRow(c,i){const x=S[c][i];if(!confirm('Delete "'+(x.name||x.title||x.region||x.id||'this row')+'"? This cannot be undone.'))return;S[c].splice(i,1);save();render()}
 function delTester(id){if(!confirm('Delete tester '+id+'?'))return;S.testers=S.testers.filter(t=>t.id!==id);save();render()}
@@ -1135,8 +1135,8 @@ const RVF_ST=['New','Planned','Done','Skip','In Jira'];
 let rvfMonth='';
 /** Writes out what is new at each rival into this month's list; the same text for the same rival is never added twice. */
 function collectFeatures(){const F=S.rvf||(S.rvf=[]),norm=t=>String(t||'').toLowerCase().replace(/\W+/g,' ').trim(),have=new Set(F.map(x=>norm(x.rival+' '+x.feature)));let n=0;
- S.rivals.filter(r=>!r.hidden).forEach(r=>{const f=String(r.whatNew||'').trim();if(!f||/^(nothing( found)?|unverified)\.?$/i.test(f)||have.has(norm(r.name+' '+f)))return;
-  have.add(norm(r.name+' '+f));F.push({_id:uid(),month:ym(),rival:r.name,feature:f,take:r.take||'',status:'New'});n++});
+ S.rivals.filter(r=>!r.hidden).forEach(r=>String(r.whatNew||'').split('\n').forEach(line=>{const f=line.trim();if(!f||/^(nothing( found)?|unverified)\.?$/i.test(f)||have.has(norm(r.name+' '+f)))return;
+  have.add(norm(r.name+' '+f));F.push({_id:uid(),month:ym(),rival:r.name,feature:f,take:r.take||'',status:'New'});n++}));
  rvfMonth=ym();save();render();alert(n?n+' new feature(s) written out for '+monthName(ym())+'.':'Nothing new since the last review. Press ↻ Update in the Rivals table first to re-check the sites.')}
 /** "＋ Feature" in the Rivals table: one feature of that rival goes into this month's list. */
 function addFeature(i){const r=S.rivals[i],known=/^(nothing( found)?|unverified)\.?$/i.test(String(r.whatNew||'').trim())?'':r.whatNew||'';

@@ -1,5 +1,6 @@
 // Rivals analysis: competing / adjacent historical-map products. Existing rows are REFRESHED
 // (what's new, last checked) instead of skipped, so the table keeps tracking changes.
+import { sameRival } from '../_lib/dedupe.js';
 import { today, str, normName, HISTORICA, JSON_ONLY } from '../_lib/shared.js';
 export default {
   id: 'rivals',
@@ -67,6 +68,7 @@ Return up to 6 products that Historica should track, excluding Geacron, Chronas,
   },
   accept(it) { return !!it.name && /^https?:\/\//i.test(String(it.link || '')); },
   key: (it) => normName(it.name),
+  similar: sameRival,   // the same product under another spelling is refreshed, not added again
   toRecord(it, taskName) {
     return {
       name: str(it.name), link: str(it.link, '#'), market: str(it.market, ''), whatNew: str(it.what_new, ''),

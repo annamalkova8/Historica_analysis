@@ -188,6 +188,18 @@ assert.ok(d2.hidden && d2.dupOf.startsWith('AWS Activate Credits'));
 assert.equal(d1.deadline, '2027-01-01', 'kept row gets unknown fields filled from the copy'); assert.ok(!d1.hidden);
 assert.equal((await call('dedupe', { method: 'POST', headers: auth, body: { kind: 'grants' } })).json.groups.length, 0, 'idempotent');
 assert.equal((await call('dedupe', { method: 'POST', headers: auth, body: { kind: 'nope' } })).code, 400);
+// rivals: variants of one name are grouped and their texts combined
+const rival = (id, data) => call('sync', { method: 'POST', headers: auth, body: { upserts: [{ kind: 'rivals', id, data }] } });
+await rival('rv1', { name: 'Zeta Maps', link: 'https://zeta.example', market: 'Teachers', whatNew: 'Export', take: 'nothing found' });
+await rival('rv2', { name: 'Zeta Maps App', link: '#', market: 'Teachers', whatNew: 'Playback', take: 'Add export' });
+let rd = await call('dedupe', { method: 'POST', headers: auth, body: { kind: 'rivals', apply: true } });
+assert.equal(rd.code, 200, JSON.stringify(rd.json));
+const zeta = (await call('state', { headers: auth })).json.data.rivals.filter((x) => x.name.startsWith('Zeta'));
+const kept = zeta.find((x) => !x.hidden);
+assert.equal(zeta.filter((x) => x.hidden).length, 1);
+assert.deepEqual([kept.market, kept.whatNew.split('\n').sort().join(), kept.take, kept.link], ['Teachers', 'Export,Playback', 'Add export', 'https://zeta.example']);
+assert.equal((await call('dedupe', { method: 'POST', headers: auth, body: { kind: 'journalists' } })).code, 200);
+
 // the search must not re-add near-duplicates of visible OR hidden rows
 setLlm(async () => JSON.stringify([
   { name: 'AWS Activate Credits', link: 'https://aws.amazon.com/startups/credits/', consortium_required: 'no' },

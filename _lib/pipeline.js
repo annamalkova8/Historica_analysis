@@ -69,7 +69,15 @@ export async function runTask(id, taskIndex, trigger = 'manual') {
         continue;
       }
       const rec = cfg.toRecord(it, task.name);
-      if (cfg.similar && known.some((k) => cfg.similar(rec, k))) { dups++; continue; }   // fuzzy duplicate of an existing row
+      if (cfg.similar) {                                                                  // fuzzy duplicate of an existing row
+        const like = rows.filter((r) => cfg.similar(rec, r.data));
+        const target = like.find((r) => !r.data.hidden);
+        if (cfg.refresh && target) {
+          await q(`UPDATE records SET data = data || $2::jsonb, updated_at = now() WHERE id=$1`, [target.id, JSON.stringify(cfg.refresh(it, task.name))]);
+          updated++; continue;
+        }
+        if (like.length || known.some((k) => cfg.similar(rec, k))) { dups++; continue; }
+      }
       const id = 'p_' + randomUUID();
       existing.set(key, id); fresh.add(key);
       const data = { ...rec, isNew: true, found: 'ai', firstSeen: day };
