@@ -23,7 +23,7 @@ Dashboards, trackers and AI search services for Historica.
 | Page | What it is |
 |---|---|
 | Analytics (incl. **Funnels** tab) | Dashboards (demo numbers until tracking is live) and the Mixpanel-style funnel builder. |
-| Project progress | **Roadmap** (Now / Next / Done: Jira epics for development, then one row each for testers, conferences, funds, bloggers, journalists, academics and rivals, built from the hub tabs; the Jira epic named Хаб / Hub is left out) and **Map quality**. Read-only Jira sync (env `JIRA_*`). |
+| Project progress | **Roadmap** (Now / Next / Done: one row per Jira epic with its issues, then one row each for testers, conferences, funds, bloggers, journalists, academics and rivals, built from the hub tabs; the Jira epic named Хаб / Hub is left out) and **Map quality**. Read-only Jira sync (env `JIRA_*`). |
 | Rivals analysis | **New features · monthly review**: once a month press ↻ Update, then **Write out new features**, and set a decision per feature. Rivals table (link, market, what's new, what we can take), Historica better/worse scorecard, map-quality benchmark (import the benchmark HTML reports). Fed by the **Rivals analysis** service. |
 | Conferences / Grants & Funding / Communities | Sortable, editable trackers. New finds from the services are marked **NEW** (✓ keep, ✕ hide). |
 | Academic Outreach, Map Builder Testers, Templates & Letters, Funnels, Analytics | Ported from the demo. Analytics numbers are still demo data until tracking is connected. |
