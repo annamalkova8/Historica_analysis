@@ -1103,8 +1103,9 @@ function rmBoard(J){const lab=(name,sub,c)=>`<div class="rml" style="--c:${c}">$
 function roadmapView(){const J=jiraEpics(),I=J.issues,has=JI().length,open=I.filter(i=>i.cat!=='done');
  const loose=J.loose.filter(i=>i.cat!=='done').length;
  return `${jiraBar()}<div class="stats five">${stat('Jira epics',has?J.epics.length:'—',has?J.epics.filter(e=>epicCol(e)===0).length+' in work':'not synced',!has)}${stat('Open issues',has?open.length:'—',has?open.filter(i=>i.cat==='indeterminate').length+' in progress':'')}${stat('Done · 30d',has?I.filter(i=>i.cat==='done'&&i.resolved>=dAgo(30)).length:'—','issues resolved')}${stat('Overdue',has?open.filter(i=>i.due&&i.due<todayS()).length:'—','open past due date',1)}${stat('Rival features to decide',(S.rvf||[]).filter(x=>x.status==='New').length,(S.rvf||[]).some(x=>x.month===ym())?'reviewed this month':'review not done this month',!(S.rvf||[]).some(x=>x.month===ym()))}</div>
- ${card(`<div class="sectionhead"><h2>Roadmap</h2><div class="actions">${updBtn('jira')}</div></div>${updInfo('jira')}${has?'':'<div class="note">No Jira issues loaded yet: press <b>↻ Update</b> to fill the Development row.</div>'}${rmBoard(J)}<div class="note">Development comes from Jira (the hub epic is left out${loose?'; '+loose+' open issue(s) have no epic and are only counted above':''}). The other rows follow their hub tabs: change a status there and the card moves here.</div>`)}
  ${mqCoverCard()}
+ <div style="height:16px"></div>
+ ${card(`<div class="sectionhead"><h2>Roadmap</h2><div class="actions">${updBtn('jira')}</div></div>${updInfo('jira')}${has?'':'<div class="note">No Jira issues loaded yet: press <b>↻ Update</b> to fill the Development row.</div>'}${rmBoard(J)}<div class="note">Development comes from Jira (the hub epic is left out${loose?'; '+loose+' open issue(s) have no epic and are only counted above':''}). The other rows follow their hub tabs: change a status there and the card moves here.</div>`)}
  ${outreachCard()}
  ${testerFunnel()}`}
 /** Outreach statistics for the roadmap: one funnel image per channel: in list -> applied / contacted -> replied / accepted */
