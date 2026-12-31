@@ -23,8 +23,8 @@ Dashboards, trackers and AI search services for Historica.
 | Page | What it is |
 |---|---|
 | Analytics (incl. **Funnels** tab) | Dashboards (demo numbers until tracking is live) and the Mixpanel-style funnel builder. |
-| Project progress | Two tabs: **Roadmap** (editable board, status pills, live progress from Jira) and **Jira analytics** (per-person throughput, overdue, cycle time). Read-only Jira sync (env `JIRA_*`). |
-| Rivals analysis | Rivals table (link, market, what's new, what we can take), Historica better/worse scorecard, map-quality benchmark (import the benchmark HTML reports). Fed by the **Rivals analysis** service. |
+| Project progress | **Roadmap** (Now / Next / Done: Jira epics for development, then one row each for testers, conferences, funds, bloggers, journalists, academics and rivals, built from the hub tabs; the Jira epic named Хаб / Hub is left out) and **Map quality**. Read-only Jira sync (env `JIRA_*`). |
+| Rivals analysis | **New features · monthly review**: once a month press ↻ Update, then **Write out new features**, and set a decision per feature. Rivals table (link, market, what's new, what we can take), Historica better/worse scorecard, map-quality benchmark (import the benchmark HTML reports). Fed by the **Rivals analysis** service. |
 | Conferences / Grants & Funding / Communities | Sortable, editable trackers. New finds from the services are marked **NEW** (✓ keep, ✕ hide). |
 | Academic Outreach, Map Builder Testers, Templates & Letters, Funnels, Analytics | Ported from the demo. Analytics numbers are still demo data until tracking is connected. |
 
@@ -39,7 +39,7 @@ Dashboards, trackers and AI search services for Historica.
 Shows the quality-score formula, the before/after comparison of our maps (table per 100-year period: mean common score, best improved zone, worsened zone) and our comparison with rivals. The two **↻ Update** buttons read report files from your local folders **in the browser** (the deployed server cannot see your disk): pick `/Volumes/T7/AI_HISTORICA/Archive/anna/DEV/MAP_EVALUATOR/maps_evaluator/map_score_service/out_c` for before/after and `…/rivals_comparison` for rivals once (Chrome/Edge remember it; other browsers ask for the folder each time). New reports are added, changed ones refreshed. Where nothing is loaded yet the tab says "Data not enough to show".
 
 ## ↻ Update buttons
-Every table tab that has a service has an **↻ Update** button: Conferences, Grants & Funding, Communities and Rivals run their search service (asks for confirmation first, because it uses OpenAI credits); Project progress pulls issues from Jira. Academic Outreach and Map Builder Testers are manual tables with no service. Database layout: `_DOCS/DATABASE_SCHEMA.md`.
+Every table tab that has a service has an **↻ Update** button: Conferences, Grants & Funding, Communities and Rivals run their search service (asks for confirmation first, because it uses OpenAI credits); Project progress → Roadmap pulls issues from Jira. Academic Outreach and Map Builder Testers are manual tables with no service. Database layout: `_DOCS/DATABASE_SCHEMA.md`.
 
 ## Deploy
 1. `npm i -g vercel && cd Business_analysis && vercel` (create/link the project).

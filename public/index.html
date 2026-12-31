@@ -111,8 +111,9 @@ iframe.dash{width:100%;height:420px;border:1px solid #30425e;border-radius:10px;
 .covcells i{height:20px;border-radius:3px;background:#1a2a43;display:block}.covcells i.g{background:#70e0b7}.covcells i.b{background:#4e9bff}.covcells i.o{background:#f1a04e}.covcells i.r{background:#f06a6a}
 .covcells span{font-size:9.5px;color:var(--mut);white-space:nowrap;height:12px}
 .covleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}.covleg b{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
-.rm{display:grid;grid-template-columns:150px repeat(6,minmax(180px,1fr));gap:8px;min-width:1300px;align-items:start}
+.rm{display:grid;grid-template-columns:150px repeat(3,minmax(220px,1fr));gap:8px;min-width:840px;align-items:start}
 .rmq{font-size:12px;font-weight:700;color:#cfe0f7;padding:4px 6px}.rmq small{display:block;color:var(--mut);font-weight:400}
+.rm>.rml,.rm>.rmc{border-top:1px solid #243450;padding-top:8px}
 .rml{border-left:4px solid var(--c);padding:6px 10px;font-weight:700;font-size:13px}.rml small{display:block;color:var(--mut);font-weight:400;font-size:11px}
 .rmc{display:flex;flex-direction:column;gap:8px;min-height:20px}
 .rmi{background:#0f1b30;border:1px solid #2c405d;border-left:3px solid var(--c);border-radius:9px;padding:9px 10px;font-size:12.5px}
@@ -197,7 +198,7 @@ const DEFAULTS=()=>({
  testers:[],
  comms:[{"name": "AHA Teaching and Learning History", "platform": "Community platform", "audience": "Teachers, university lecturers, museum educators", "url": "https://communities.historians.org/communities/community-home?communitykey=4ea04032-7b21-44fd-835a-5a8a558b8c52", "priority": "Very high", "approach": "Request educational feedback or propose a teaching resource", "goal": "Partnership", "rules": "Membership needed to start topics", "contact": "", "date": "", "status": "Not started", "responses": 0, "visits": 0, "testers": 0}, {"name": "EuroClio Hubs", "platform": "Association hubs", "audience": "European history teacher associations", "url": "https://euroclio.eu/euroclio-hubs/", "priority": "Very high", "approach": "Contact regional coordinators about sharing with educators / pilots", "goal": "Partnership", "rules": "", "contact": "", "date": "", "status": "Not started", "responses": 0, "visits": 0, "testers": 0}, {"name": "UK–Ireland Digital Humanities Association", "platform": "Mailing list", "audience": "Digital humanities researchers", "url": "https://digitalhumanities-uk-ie.org/join/", "priority": "High", "approach": "Share the project via its open mailing list", "goal": "Partnership", "rules": "Mailing list allows project announcements", "contact": "", "date": "", "status": "Not started", "responses": 0, "visits": 0, "testers": 0}, {"name": "Digital Medievalist", "platform": "Website / list", "audience": "Medieval historians, DH specialists", "url": "https://digitalmedievalist.org/", "priority": "High", "approach": "Introduce medieval coverage; ask for scholarly feedback", "goal": "Feedback", "rules": "", "contact": "", "date": "", "status": "Not started", "responses": 0, "visits": 0, "testers": 0}, {"name": "The Education Forum", "platform": "Forum", "audience": "History and geography teachers", "url": "https://educationforum.ipbhost.com/", "priority": "Medium", "approach": "Post a teaching-resource discussion in a relevant section", "goal": "Acquisition", "rules": "", "contact": "", "date": "", "status": "Not started", "responses": 0, "visits": 0, "testers": 0}, {"name": "H-Maps / H-Net", "platform": "Academic network", "audience": "Historical cartography researchers", "url": "https://networks.h-net.org/h-maps", "priority": "High", "approach": "Introduce Historica as a research and teaching tool", "goal": "Partnership", "rules": "", "contact": "", "date": "", "status": "Not started", "responses": 0, "visits": 0, "testers": 0}, {"name": "ProFantasy Historical Maps Forum", "platform": "Forum", "audience": "Cartography hobbyists, map creators", "url": "https://forum.profantasy.com/discussion/10430/historical-maps", "priority": "Medium", "approach": "Share Historica as a resource for historical geography", "goal": "Acquisition", "rules": "", "contact": "", "date": "", "status": "Not started", "responses": 0, "visits": 0, "testers": 0}],
  funnels:[],
- rivals:SEED.rivals(),rivalDirs:SEED.rivalDirs(),mapq:SEED.mapq(),mapqIn:[],followers:[{name:'Facebook',count:17000,ts:new Date().toISOString()},{name:'LinkedIn',count:3400,ts:new Date().toISOString()}],roadmap:SEED.roadmap(),
+ rivals:SEED.rivals(),rivalDirs:SEED.rivalDirs(),mapq:SEED.mapq(),mapqIn:[],followers:[{name:'Facebook',count:17000,ts:new Date().toISOString()},{name:'LinkedIn',count:3400,ts:new Date().toISOString()}],rvf:[],
  tpl:0,tplVars:{},ctx:null,dashUrl:''
 });
 const TPL=()=>[
@@ -290,7 +291,7 @@ We would welcome the opportunity to discuss the project further.
 Kind regards,
 {{sender_name}}`}];
 let S,SNAP={},syncT=null,syncing=false,dirty=false;
-const COLLS=['grants','confs','comms','bloggers','journalists','unis','testers','tplList','funnels','rivals','rivalDirs','mapq','mapqIn','followers','roadmap'];
+const COLLS=['grants','confs','comms','bloggers','journalists','unis','testers','tplList','funnels','rivals','rivalDirs','mapq','mapqIn','followers','rvf'];
 let pendingKinds=[];
 const UIKEY='historica_hub_ui_v1';
 const uid=()=>'c_'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
@@ -323,14 +324,8 @@ function applyState(st){
  // collections added after first launch: seed once (skipping rows the services may already have created)
  NEWK.filter(k=>!(st.seededKinds||[]).includes(k)).forEach(k=>{const have=new Set(S[k].map(x=>seedKey(k,x)));S[k]=[...S[k],...D[k].filter(x=>!have.has(seedKey(k,x)))];if(!pendingKinds.includes(k))pendingKinds.push(k)});
  if(pendingKinds.length)flush();
- if(migrateRivals()|migrateTesters()|migrateComms()|migrateRoadmap()|migrateMapq())save();
+ if(migrateRivals()|migrateTesters()|migrateComms()|migrateMapq())save();
  let added=false;TPL().forEach(t=>{if(!S.tplList.some(x=>x.name===t.name)){S.tplList.push(t);added=true}});if(added)save()}
-function migrateRoadmap(){const R=S.roadmap;let lq=false;R.forEach(x=>{if(x.lane==='layers'&&!x.lq){const sd=SEED.roadmap().find(y=>y.title===x.title);if(sd)x.q=sd.q;x.lq=1;lq=true}});if(lq&&R.every(x=>x.rv===2))return true;if(R.length&&!R.some(x=>x.lane==='layers')){const have=new Set(R.map(x=>x.title.toLowerCase()));let ch=false;SEED.roadmap().filter(x=>x.lane==='layers').forEach(x=>{if(!have.has(x.title.toLowerCase())){R.push(x);ch=true}});if(ch&&R.every(x=>x.rv===2))return true}
- if(!R.length||R.every(x=>x.rv===2))return false;
- // Nov 2026 re-plan: old seeded cards are replaced; cards added by hand are kept and moved onto the 3 new tracks
- const old=new Set(RM_OLD);S.roadmap=R.filter(x=>x.rv===2||!old.has(x.title));
- S.roadmap.forEach(x=>{if(x.rv!==2){x.lane=x.lane==='community'?'academics':LANES.some(l=>l.id===x.lane)?x.lane:'builder';x.q=Math.min(+x.q||0,QTR.length-1);x.owner=x.owner||'';delete x.goal;x.rv=2}});
- const have=new Set(S.roadmap.map(x=>x.title.toLowerCase()));SEED.roadmap().forEach(x=>{if(!have.has(x.title.toLowerCase()))S.roadmap.push(x)});return true}
 async function refreshFromServer(){for(let i=0;i<50&&(syncing||dirty);i++)await sleep(200);applyState(await api('/api/state'));render()}
 async function boot(){S=DEFAULTS();S.tplList=TPL();loadUi();
  try{applyState(await api('/api/state'))}catch(e){if(e.message==='login')return;document.getElementById('content').innerHTML=`<div class="note warn">Cannot reach the server: ${esc(e.message)}</div>`;setPill('● Offline','#f08a8a');return}
@@ -406,7 +401,7 @@ function enableSort(){document.querySelectorAll('#content table').forEach(t=>{co
  const c=TSORT[key];if(c&&c.dir)tsApply(t,c.col,c.dir)})}
 /* ---------- pages ---------- */
 const PAGES=[['analytics','▥','Analytics'],['progress','◔','Project progress'],['testers','♙','Map Builder Testers'],['conferences','▦','Conferences'],['grants','◇','Grants & Funding'],['communities','◉','Communities'],['bloggers','▶','Bloggers'],['journalists','✉','Journalists'],['academia','◎','Academic Outreach'],['rivals','⚔','Rivals analysis'],['templates','✎','Templates & Letters']];
-const META={progress:['Roadmap & Jira','Project progress','Roadmap for three directions — maps at ≈80 in every period, Map Builder to a paid product, academics and the university package — plus Jira analytics: delivery and team performance.'],rivals:['Competitive intelligence','Rivals analysis','Who else makes historical maps, what is new, what we can take — and where Historica is better or worse.'],analytics:['Dashboards','Analytics','Website, map, funnels, social and newsletter — “Data not enough to show” where something is not collected yet.'],testers:['User research','Map Builder Testers','Who tests, where they come from, and how much feedback we got.'],conferences:['Events','Conferences','Upcoming conferences, cost, whether we applied, and the outcome.'],grants:['Funding','Grants & Funding','Pipeline fed by historica-grant-bot — what to apply with, did we apply, were we accepted.'],academia:['Partnerships','Academic Outreach','Universities, contacts, who we wrote to, and status.'],bloggers:['Outreach','YouTube Bloggers','History YouTubers: what they cover, whether they use maps, how to reach them, and where our conversation stands.'],journalists:['Outreach / PR','Scientific journalists','Science, technology and culture journalists (Estonia first): who we wrote to, who replied, who agreed to an interview, and whether an article came out.'],communities:['Outreach','Historical Communities','Teacher, history and map communities: where we posted, who replied, how many testers and visits it brought.'],templates:['Writing workspace','Templates & Letters','Edit, personalise and analyse letters, forms and abstracts before sending.']};
+const META={progress:['Roadmap','Project progress','Development epics from Jira next to testers, conferences, funds, bloggers, journalists, academics and the monthly rival review — plus map quality.'],rivals:['Competitive intelligence','Rivals analysis','Who else makes historical maps, what is new, what we can take — and where Historica is better or worse.'],analytics:['Dashboards','Analytics','Website, map, funnels, social and newsletter — “Data not enough to show” where something is not collected yet.'],testers:['User research','Map Builder Testers','Who tests, where they come from, and how much feedback we got.'],conferences:['Events','Conferences','Upcoming conferences, cost, whether we applied, and the outcome.'],grants:['Funding','Grants & Funding','Pipeline fed by historica-grant-bot — what to apply with, did we apply, were we accepted.'],academia:['Partnerships','Academic Outreach','Universities, contacts, who we wrote to, and status.'],bloggers:['Outreach','YouTube Bloggers','History YouTubers: what they cover, whether they use maps, how to reach them, and where our conversation stands.'],journalists:['Outreach / PR','Scientific journalists','Science, technology and culture journalists (Estonia first): who we wrote to, who replied, who agreed to an interview, and whether an article came out.'],communities:['Outreach','Historical Communities','Teacher, history and map communities: where we posted, who replied, how many testers and visits it brought.'],templates:['Writing workspace','Templates & Letters','Edit, personalise and analyse letters, forms and abstracts before sending.']};
 
 /* Analytics — Common, Website, Map, Funnels, Social & Newsletter */
 const NO='Data not enough to show';
@@ -746,51 +741,9 @@ function newTpl(){const n=prompt('Template name:');if(!n)return;S.tplList.push({
 
 /* ---------- shell ---------- */
 /* ===== Project progress · Team performance (Jira) · Rivals · Update buttons ===== */
-const LANES=[{id:'maps',name:'Maps',sub:'every zone ≈ 80, all periods',c:'#4e9bff'},{id:'builder',name:'Map Builder',sub:'interviews → paid product',c:'#c08bff'},{id:'academics',name:'Academics',sub:'conferences, paper, university',c:'#5fd6b8'},{id:'layers',name:'Map layers',sub:'religions, languages, epidemiology',c:'#f1c477'}];
-const QTR=['Q4 2026','Q1 2027','Q2 2027','Q3 2027','Q4 2027','2028'];
-const RM_OLD=['Data quality audit by period & source','Show source & confidence on every feature','Convenience pass: search, year jump, layers, export','Expert review: historians flag & correct','Versioned, citable datasets (DOI) + open download','API & academic licence terms','Beta: ~40 testers, fix top UX issues (import first)','Templates & onboarding for teachers/researchers','Public launch: publish, share link, embed, export','Collaboration & classroom mode','Open Maps as base layers inside Builder; v1.0','University outreach, wave 1 (letters, contacts)','Conference submissions (DH, FOSS4G, SotM)','Pilot courses with 3 universities','Authors & educators programme, articles','Ambassadors, case studies, first papers citing us','Tracking P0 events implemented','Funnels live in Analyst Hub','Monthly metrics review → roadmap changes','Experiments (A/B) on onboarding & CTA','Grant pipeline: NLnet / NGI pending, new calls via bot','Decide legal form (nonprofit vs. startup)','Larger grant with university partners','Sustainable model (institutional licences / donations)'];
-const RM_OWNERS=['BA/LLM','FE','BE','UX','BA','All'];
-const RM_ST={done:['Done','green'],progress:['In progress',''],planned:['Planned','amber'],idea:['Idea','idea']};
-const RM_NEXT={idea:'planned',planned:'progress',progress:'done',done:'idea'};
 const VERDICTS=['Ahead','Supported','Partly supported','Mixed','Unclear','Unproven','Not tested','Behind'];
 const GOOD=/^(ahead|supported|partly supported)$/i;
-const rmItem=(lane,q,title,status,owner,why,metric)=>({lane,q,title,status,owner,why,metric,jira:'',rv:2});
 const SEED={
- roadmap:()=>[
-  rmItem('maps',0,'Baseline: score every zone in every period (−4000 → 2000)','progress','BA/LLM','We cannot aim at 80 without knowing where each zone stands today. Rank periods by gap to 80.','periods scored; gap list'),
-  rmItem('maps',0,'Fix the update routine: ~1 week per period (400–500 yrs)','planned','BA/BE','One week per period is the planning unit. Write the steps down so a batch can be repeated and checked.','weeks per period'),
-  rmItem('maps',1,'Batch 1: lift 6 periods to ≥ 80 and ship','planned','BA/LLM','About 6 weeks of work, shared with interviews. Start with the most-viewed or lowest-scoring periods.','periods ≥ 80; weakest zone score'),
-  rmItem('maps',2,'Batch 2: remaining 7 periods → all ≈ 80','planned','BA/LLM','About 7 weeks of work. Finishes the −4000 → 2000 range.','13 of 13 periods ≥ 80'),
-  rmItem('maps',3,'Re-score everything; fix weakest zones (buffer)','planned','BA/LLM','Catches regressions and the sparse periods that took longer than a week.','min score per period'),
-  rmItem('maps',4,'Historian spot-check of borders in the weakest zones','planned','BA','Independent check that a score of 80 matches what experts see.','errors found; fixed'),
-  rmItem('maps',5,'Maintain: re-score each release, fix the weakest zones','idea','BA/LLM','Quality stays at 80 only if every change is scored.','min score per period'),
-  rmItem('builder',0,'Finish 10 interviews (6 done) + 8 feedback sessions','progress','UX, BA','Fastest way to learn why first maps stall. UX freelancer writes the guide and tests with us.','interviews; sessions; top-10 problems'),
-  rmItem('builder',1,'Triage bugs & feature suggestions into one backlog','planned','BA, UX','Turn raw feedback into a ranked list: fix, build, park.','backlog ranked; scope set'),
-  rmItem('builder',1,'Dev cycle 1: top bugs + top 3 features','planned','FE, BE','Remove what blocks a first finished map before adding anything new.','first-map completion rate'),
-  rmItem('builder',2,'New testing round: 8 users, regression + new features','planned','UX, BA','Check that dev cycle 1 helped, and find what is still missing for paying users.','completion rate vs round 1'),
-  rmItem('builder',3,'Dev cycle 2: fixes + accounts, plans, limits','planned','FE, BE','Prepare the product for payment: sign-in, free vs paid limits, export gating.','paid features ready'),
-  rmItem('builder',3,'Pricing test + payment provider set up','planned','BA, BE','Needs the legal-entity decision. Ask testers what they would pay for.','willingness to pay; provider live'),
-  rmItem('builder',4,'Production launch with paid subscription','planned','All','Soft launch to beta testers first, then public.','paying users; conversion'),
-  rmItem('builder',5,'Classroom / university plan inside Builder','idea','FE, BE','Feeds the university package.','groups; seats'),
-  rmItem('layers',0,'Religions: Collect data','planned','BA/LLM','Gather sources and per-period data for this layer; record source and confidence per feature.','sources collected; periods covered'),
-  rmItem('layers',0,'Religions: Pipeline: evaluate accuracy + correct','idea','BA/BE','Automated scoring against reference data, then correction of the weakest zones.','pipeline run; score per period'),
-  rmItem('layers',1,'Religions: Publish layer','idea','FE, BE','Ship the layer as a switchable layer on the map with a sources note.','layer live'),
-  rmItem('layers',1,'Religions: Control accuracy score','idea','BA/LLM','Re-score each release; the layer stays published only while its score holds.','min score per period'),
-  rmItem('layers',0,'Languages: Collect data','planned','BA/LLM','Gather sources and per-period data for this layer; record source and confidence per feature.','sources collected; periods covered'),
-  rmItem('layers',0,'Languages: Pipeline: evaluate accuracy + correct','idea','BA/BE','Automated scoring against reference data, then correction of the weakest zones.','pipeline run; score per period'),
-  rmItem('layers',1,'Languages: Publish layer','idea','FE, BE','Ship the layer as a switchable layer on the map with a sources note.','layer live'),
-  rmItem('layers',1,'Languages: Control accuracy score','idea','BA/LLM','Re-score each release; the layer stays published only while its score holds.','min score per period'),
-  rmItem('layers',0,'Epidemiology: Collect data','planned','BA/LLM','Gather sources and per-period data for this layer; record source and confidence per feature.','sources collected; periods covered'),
-  rmItem('layers',0,'Epidemiology: Pipeline: evaluate accuracy + correct','idea','BA/BE','Automated scoring against reference data, then correction of the weakest zones.','pipeline run; score per period'),
-  rmItem('layers',1,'Epidemiology: Publish layer','idea','FE, BE','Ship the layer as a switchable layer on the map with a sources note.','layer live'),
-  rmItem('layers',1,'Epidemiology: Control accuracy score','idea','BA/LLM','Re-score each release; the layer stays published only while its score holds.','min score per period'),
-  rmItem('academics',0,'Join 2–3 historical / digital-humanities communities','progress','BA','Reputation and conference leads come from being present. Use the Communities tracker.','communities joined'),
-  rmItem('academics',0,'Shortlist conferences and note deadlines','planned','BA','Pick 3–4 where maps or DH tools fit. Deadlines set the rest of the year.','shortlist with dates'),
-  rmItem('academics',1,'Submit to conference 1; first university conversation','planned','BA','Contact the universities that replied in outreach wave 1.','submission sent; calls booked'),
-  rmItem('academics',2,'Start paper (map-quality scoring method) with a university co-author','planned','BA, partner','We own the scoring data, so the method paper is the natural first one. A co-author speeds it up.','draft ready'),
-  rmItem('academics',3,'Submit paper; submit to conference 2; sign 1 university collaboration','planned','BA','A conference proceedings paper can count as the published paper.','paper submitted; collab signed'),
-  rmItem('academics',4,'Present at conference(s); pilot results with the partner','planned','BA, UX','Results feed the university package.','accepted talks: 2 / yr'),
-  rmItem('academics',5,'University package: maps + Map Builder for students','idea','All','Needs Builder live, classroom plan and the pilot as proof.','package signed with 1 university')],
  rivals:()=>{const r=(name,link,market,whatNew,take,better,worse)=>({name,link,kind:name==='Panchronia'?'Globe':/Natagant/.test(name)?'Timeline':'Map',market,whatNew,take,better,worse,lastChecked:'2026-10-26',source:'Oct 2026 reports'});return [
   r('Geacron','https://geacron.com','Education (school to university) and sites that embed its maps. Web + Android (last update 2018). Freemium.','Offers image and data export (KML, shapefile). No recent big launch found.','Data export (GeoJSON/KML) and embeds for teachers and publishers.','Monthly steps; 5 switchable layers; borders to the present','Embeds / export; paid tier; mobile'),
   r('Chronas','https://chronas.org','History fans who also contribute. Web. Free, Patreon.','Registered users edit, rate, add markers and media; “Epics” article collections; revision history.','“Suggest a correction” button and edit history on every border (keep expert review).','Regions and tribes layers; scale of the AI engine','Open editing; community'),
@@ -820,11 +773,11 @@ const SEED={
   {region:'Spain',year:1180,ours:93.2,rivals:62.6,countryOurs:100,countryRivals:61.2,borderOurs:82.9,borderRivals:64.7,best:'chronas',wrong:'7 of 41',date:'2026-10-28',note:'Iberian Peninsula window. Report _DOCS/rivals/spain_1180.html. LLM-judged; 5 rival maps.'},
   {region:'Holy Land',year:1180,ours:75.3,rivals:65.7,countryOurs:88,countryRivals:56.8,borderOurs:56.2,borderRivals:79.1,best:'chronas',wrong:'14 of 32',date:'2026-10-28',note:'Eastern Mediterranean window. Report _DOCS/rivals/holy_land_1180.html. Our borders trail rivals here (−22.9).'}]
 };
-const NEWK=['rivals','rivalDirs','mapq','followers','roadmap','bloggers','journalists'];
+const NEWK=['rivals','rivalDirs','mapq','followers','bloggers','journalists'];
 const seedKey=(k,x)=>String(k==='mapq'?x.region+'|'+x.year:(x.name||x.title)).toLowerCase();
 SORT.rivals={k:'name',d:1};
 const RKIND=['','Map','Globe','Map + Globe','Timeline','Other'];
-let pgTab='roadmap',rivalFilter='All',tpWin=30,rmFilter='all',rmOpen={},JS=null,svLoading=false,jiraLoading=false;
+let pgTab='roadmap',rivalFilter='All',JS=null,svLoading=false,jiraLoading=false;
 const TABLE_SVC=['conferences','grants','communities','rivals','journalists'];
 
 /* ---- Update buttons ---- */
@@ -922,13 +875,7 @@ function bgLoad(){
 /* ---- date helpers + Jira data ---- */
 const todayS=()=>new Date().toISOString().slice(0,10);
 const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
-const dayDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 const JI=()=>S.jira||[];
-const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
-function jiraFor(k){if(!k||!k.trim())return null;const K=k.trim().toLowerCase();
- let L=JI().filter(i=>(i.epic||'').toLowerCase()===K||(i.labels||[]).some(l=>l.toLowerCase()===K));
- if(!L.length)L=JI().filter(i=>i.key.toLowerCase()===K);
- return L.length?{done:L.filter(i=>i.cat==='done').length,total:L.length}:null}
 const jiraSetup=()=>`<div class="note warn"><b>Jira is not connected yet.</b> In Vercel → Settings → Environment Variables add <code>JIRA_BASE_URL</code> (https://yourteam.atlassian.net), <code>JIRA_EMAIL</code>, <code>JIRA_API_TOKEN</code> (create at id.atlassian.com → Security → API tokens) and <code>JIRA_PROJECT</code> (project key, or <code>JIRA_JQL</code> for a custom filter), then redeploy and press <b>↻ Update</b>. The connection is read-only. Optional: <code>JIRA_STORY_POINTS_FIELD</code> (default customfield_10016).</div>`;
 const jiraBar=()=>JS&&JS.error?`<div class="note warn">Cannot read Jira status: ${esc(JS.error)}</div>`:JS&&!JS.configured?jiraSetup():'';
 const link=(t,u)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
@@ -1068,8 +1015,8 @@ function mapQuality(){const I=S.mapqIn,M=S.mapq,ex=[...I].sort((a,b)=>String(b.d
  <h3 style="margin:18px 0 8px;font-size:14px">Rivals · by zone and year</h3>${M.length?table(['Zone · year','Ours','Rivals mean','Δ','Countries ours / rivals','Borders ours / rivals','Best rival','Our wrong borders','Each rival (common)'],rrow):mqEmpty('no rival comparison loaded yet')}`);
  return `<div style="margin-top:0">${inside}</div><div style="margin-top:16px">${riv}</div>
  <details style="margin-top:16px" ${mqOpen?'open':''} ontoggle="mqOpen=this.open"><summary class="btn secondary small" style="display:inline-block;cursor:pointer;margin-bottom:12px">Details: formula and tables</summary><div style="margin-top:4px">${formula}</div><div style="margin-top:16px">${det}</div></details>`}
-function progress(){const tabs=`<div class="toolbar" style="margin-top:0"><div class="tabs">${[['roadmap','Roadmap'],['jira','Jira analytics'],['mapquality','Map quality']].map(([k,l])=>`<button class="tab ${pgTab===k?'active':''}" onclick="pgTab='${k}';render()">${l}</button>`).join('')}</div></div>`;
- return tabs+(pgTab==='jira'?team():pgTab==='mapquality'?mapQuality():roadmapView())}
+function progress(){const tabs=`<div class="toolbar" style="margin-top:0"><div class="tabs">${[['roadmap','Roadmap'],['mapquality','Map quality']].map(([k,l])=>`<button class="tab ${pgTab===k?'active':''}" onclick="pgTab='${k}';render()">${l}</button>`).join('')}</div></div>`;
+ return tabs+(pgTab==='mapquality'?mapQuality():roadmapView())}
 const MQ_PLAN={target:80,periods:[-4000,-3500,-3000,-2500,-2000,...Array.from({length:40},(_,i)=>-1900+i*100)]}; // 500-year steps to −2000, then 100
 /** Roadmap grid: one row per big zone (Europe, Asia, Africa, America). A cell = mean score of the zone's analysed subzones in that period;
     it is only "done" when every subzone of the zone has a report and the mean is ≥ target. */
@@ -1088,20 +1035,78 @@ function mqCoverCard(){const C=mqCover(),P=MQ_PLAN,pc=v=>C.total?Math.round(v/C.
 /** Beta tester funnel: Interview → Registered → Feedback (counts from the Map Builder Testers tab) */
 function testerFunnel(){const T=S.testers;
  return card(`<div class="sectionhead"><h2>Beta tester funnel</h2><span class="muted">live from Map Builder Testers · ${T.length} testers</span></div>${T.length?funnelSvg('Interview → Registered → Feedback',[{l:'Interview',n:T.filter(t=>t.iv==='Yes').length},{l:'Registered',n:T.filter(t=>t.reg==='Yes').length},{l:'Feedback',n:T.filter(t=>t.fb&&t.fb!=='None').length}]):'<div class="muted">No testers yet.</div>'}<div class="note">Each step counts testers marked there (Interview = Yes, Registered = Yes, Feedback = any channel); % is versus the previous step.</div>`)}
-function roadmapView(){const R=S.roadmap,cnt=s=>R.filter(x=>x.status===s).length,J=JI(),jd=J.filter(i=>i.cat==='done'&&i.resolved>=dAgo(30)).length;
- const CV=mqCover(),laneRows=LANES.map(l=>{if(l.id==='builder'){const K=fbKpi();return [l.name,K.pct,K.done+'/'+K.goal+' feedback · '+K.iv+' interviews']}if(l.id==='maps')return [l.name,(CV.total?Math.round(CV.done/CV.total*100):0),CV.done+'/'+CV.total+' objects ≥ '+MQ_PLAN.target];const L=R.filter(x=>x.lane===l.id);const d=L.filter(x=>x.status==='done').length;return [l.name,L.length?Math.round(d/L.length*100):0,d+'/'+L.length+' done']});
- const board=rmBoard();
- const epics={};J.forEach(i=>{if(!i.epic)return;const e=epics[i.epic]||(epics[i.epic]={k:i.epic,n:i.epicName||i.epic,d:0,t:0,p:0,pd:0});e.t++;e.p+=i.points||0;if(i.cat==='done'){e.d++;e.pd+=i.points||0}});
- const E=Object.values(epics).sort((a,b)=>(b.t-b.d)-(a.t-a.d));
- return `${jiraBar()}<div class="stats five">${stat('Roadmap items',R.length,cnt('done')+' done')}${stat('In progress',cnt('progress'),cnt('planned')+' planned · '+cnt('idea')+' ideas')}${stat('Jira open issues',J.length?J.filter(i=>i.cat!=='done').length:'—',J.length?J.filter(i=>i.cat==='indeterminate').length+' in progress':'not connected',!J.length)}${stat('Jira done · 30d',J.length?jd:'—','issues resolved')}${stat('Overdue in Jira',J.length?J.filter(i=>i.cat!=='done'&&i.due&&i.due<todayS()).length:'—','open past due date',1)}</div>
+/* ---- Roadmap: Jira epics (development) + one track per hub tab ---- */
+const RM_COLS=['Now','Next','Done'],RM_MAX=4;
+const HUB_EPIC=/(^|[^a-zа-яё])(хаб|hub)([^a-zа-яё]|$)/i; // the Jira epic about this hub is left out: the hub tabs below replace it
+const isEpic=i=>/^(epic|эпик)$/i.test(i.type||'');
+const ym=()=>todayS().slice(0,7);
+const monthName=m=>new Date(m+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+/** Jira rows -> epics with their issues (sub-tasks count under the epic of their parent); the hub epic and its issues are dropped. */
+function jiraEpics(){const J=JI(),by=new Map(J.map(i=>[i.key,i])),E=new Map(),loose=[];
+ const get=(k,name)=>{let e=E.get(k);if(!e){const x=by.get(k)||{};E.set(k,e={k,name:x.summary||name||k,cat:x.cat||'',due:x.due||'',url:x.url||'',items:[]})}return e};
+ J.filter(isEpic).forEach(i=>get(i.key));
+ J.filter(i=>!isEpic(i)).forEach(i=>{let c=i;for(let n=0;n<5&&by.get(c.epic)&&!isEpic(by.get(c.epic));n++)c=by.get(c.epic);
+  if(c.epic)get(c.epic,c.epicName).items.push(i);else loose.push(i)});
+ const epics=[...E.values()].filter(e=>!HUB_EPIC.test(e.name));
+ return {epics,loose,issues:[...epics.flatMap(e=>e.items),...loose]}}
+const epicCol=e=>e.cat==='done'?2:e.cat==='indeterminate'||e.items.some(i=>i.cat!=='new')?0:1;
+function epicCard(e){const d=e.items.filter(i=>i.cat==='done').length,n=e.items.length,open=e.items.filter(i=>i.cat!=='done').sort((a,b)=>(b.cat==='indeterminate')-(a.cat==='indeterminate'));
+ const due=e.due?`<span class="${e.cat!=='done'&&e.due<todayS()?'trend warn':'muted'}">due ${esc(e.due)}</span>`:'';
+ return `<div class="rmi" style="--c:#4e9bff"><b>${link(e.name,e.url)}</b> ${due}${n?`<div class="track" style="margin-top:7px"><div class="fill" style="width:${Math.round(d/n*100)}%"></div></div><div class="muted">${d}/${n} issues done</div>`:'<div class="muted">no issues yet</div>'}
+ ${e.cat==='done'?'':open.slice(0,3).map(i=>`<div class="muted">${i.cat==='indeterminate'?'▶':'○'} ${link(i.summary,i.url)}</div>`).join('')+(open.length>3?`<div class="muted">+${open.length-3} more</div>`:'')}</div>`}
+/** A hub-tab card: list = [{t:title, s:small text}] */
+const hubItem=(t,s,c)=>`<div class="rmi" style="--c:${c}"><b>${esc(t)}</b>${s?`<div class="muted">${esc(s)}</div>`:''}</div>`;
+function hubCell(list,page,c){return list.slice(0,RM_MAX).map(x=>hubItem(x.t,x.s,c)).join('')+(list.length>RM_MAX?`<button class="btn secondary small" onclick="go('${page}')">+${list.length-RM_MAX} more</button>`:'')}
+/** One row per hub tab: [name, sub, colour, page, [now, next, done]] */
+function hubTracks(){const vis=a=>(a||[]).filter(x=>!x.hidden),td=todayS();
+ const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||''),byDue=(a,b)=>(isDate(a.deadline)?a.deadline:'9999').localeCompare(isDate(b.deadline)?b.deadline:'9999');
+ const PR={'Very high':0,'High':1,'Medium':2},byPr=(a,b)=>(PR[a.priority]??3)-(PR[b.priority]??3);
+ const call=x=>({t:x.name,s:[isDate(x.deadline)?'deadline '+x.deadline:'',x.applied==='Yes'?'applied':x.applied==='Planned'?'planned':''].filter(Boolean).join(' · ')});
+ const calls=a=>{const v=vis(a).sort(byDue),dec=x=>x.result==='Accepted'||x.result==='Rejected';
+  return [v.filter(x=>!dec(x)&&x.applied!=='No').map(call),v.filter(x=>!dec(x)&&x.applied==='No'&&!deadlinePassed(x.deadline)).map(call),v.filter(dec).map(x=>({t:x.name,s:x.result}))]};
+ const person=x=>({t:x.name,s:[x.status,x.priority?x.priority+' priority':''].filter(Boolean).join(' · ')});
+ const bl=vis(S.bloggers).sort(byPr),jn=vis(S.journalists).sort(byPr),un=vis(S.unis),T=S.testers,K=fbKpi();
+ const count=(n,t,s)=>n?[{t:n+' '+t,s}]:[];
+ const gaveFb=x=>x.fb&&x.fb!=='None';
+ const F=S.rvf||[],m=ym(),cur=F.filter(x=>x.month===m),undecided=F.filter(x=>x.status==='New'),
+  feat=x=>({t:x.feature,s:x.rival+' · '+monthName(x.month)});
+ const review={t:monthName(m)+' rival review',s:!cur.length?'not done yet':undecided.length?undecided.length+' feature(s) to decide':'done · '+cur.length+' feature(s)'};
+ return [
+  ['Testers','goal: '+K.goal+' feedback','#c08bff','testers',[
+    count(T.filter(x=>x.reg==='Yes'&&!gaveFb(x)).length,'registered','waiting for feedback'),
+    count(T.filter(x=>x.iv!=='Yes').length,'to interview',''),
+    count(K.fb,'gave feedback',K.pct+'% of goal · '+K.iv+' interviews')]],
+  ['Conferences','submissions','#5fd6b8','conferences',calls(S.confs)],
+  ['Funds','grants & funding','#f1c477','grants',calls(S.grants)],
+  ['Bloggers','YouTube outreach','#f08a8a','bloggers',[
+    bl.filter(x=>['Contacted','Replied','In talks'].includes(x.status)).map(person),
+    bl.filter(x=>!['Contacted','Replied','In talks','Collaboration','Declined'].includes(x.status)).map(person),
+    bl.filter(x=>x.status==='Collaboration').map(person)]],
+  ['Journalists','PR','#7fd98a','journalists',[
+    jn.filter(x=>jRank(x)>0&&jRank(x)<4&&x.status!=='Declined').map(person),
+    jn.filter(x=>jRank(x)===0).map(person),
+    jn.filter(x=>jRank(x)===4).map(x=>({t:x.name,s:'article published'}))]],
+  ['Academics','universities','#8fb4ff','academia',[
+    un.filter(x=>['Contacted','In conversation'].includes(x.status)).map(x=>({t:x.name,s:x.status})),
+    un.filter(x=>!['Contacted','In conversation','Pilot','Declined'].includes(x.status)).map(x=>({t:x.name,s:x.status||'Prospect'})),
+    un.filter(x=>x.status==='Pilot').map(x=>({t:x.name,s:'pilot'}))]],
+  ['Rivals','monthly: analyse, write out new features','#ff9f6b','rivals',[
+    [review,...F.filter(x=>x.status==='Planned').map(feat)],
+    undecided.map(feat),
+    F.filter(x=>x.status==='Done').map(feat)]]]}
+function rmBoard(J){const lab=(name,sub,c)=>`<div class="rml" style="--c:${c}">${esc(name)}<small>${esc(sub)}</small></div>`;
+ const head='<div></div>'+RM_COLS.map(c=>`<div class="rmq">${c}</div>`).join('');
+ const col=n=>J.epics.filter(e=>epicCol(e)===n).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+ const dev=lab('Development','Jira epics','#4e9bff')+RM_COLS.map((_,n)=>`<div class="rmc">${col(n).map(epicCard).join('')}</div>`).join('');
+ const rows=hubTracks().map(([name,sub,c,page,cols])=>lab(name,sub,c)+cols.map(l=>`<div class="rmc">${hubCell(l,page,c)}</div>`).join('')).join('');
+ return `<div style="overflow:auto"><div class="rm">${head}${dev}${rows}</div></div>`}
+function roadmapView(){const J=jiraEpics(),I=J.issues,has=JI().length,open=I.filter(i=>i.cat!=='done');
+ const loose=J.loose.filter(i=>i.cat!=='done').length;
+ return `${jiraBar()}<div class="stats five">${stat('Jira epics',has?J.epics.length:'—',has?J.epics.filter(e=>epicCol(e)===0).length+' in work':'not synced',!has)}${stat('Open issues',has?open.length:'—',has?open.filter(i=>i.cat==='indeterminate').length+' in progress':'')}${stat('Done · 30d',has?I.filter(i=>i.cat==='done'&&i.resolved>=dAgo(30)).length:'—','issues resolved')}${stat('Overdue',has?open.filter(i=>i.due&&i.due<todayS()).length:'—','open past due date',1)}${stat('Rival features to decide',(S.rvf||[]).filter(x=>x.status==='New').length,(S.rvf||[]).some(x=>x.month===ym())?'reviewed this month':'review not done this month',!(S.rvf||[]).some(x=>x.month===ym()))}</div>
+ ${card(`<div class="sectionhead"><h2>Roadmap</h2><div class="actions">${updBtn('jira')}</div></div>${updInfo('jira')}${has?'':'<div class="note">No Jira issues loaded yet: press <b>↻ Update</b> to fill the Development row.</div>'}${rmBoard(J)}<div class="note">Development comes from Jira (the hub epic is left out${loose?'; '+loose+' open issue(s) have no epic and are only counted above':''}). The other rows follow their hub tabs: change a status there and the card moves here.</div>`)}
  ${mqCoverCard()}
  ${outreachCard()}
- ${testerFunnel()}
- <div class="grid eq">${card(`<div class="sectionhead"><h2>Progress by track</h2><div class="actions">${updBtn('jira')}</div></div>${updInfo('jira')}${bars(laneRows)}<div class="note">Roadmap status is set by hand (click a status pill). Link a card to a Jira epic key or label (open the card) to show live progress from Jira.</div>`)}
- ${card(`<h2 style="margin-bottom:10px">Phase gates</h2>${table(['Phase','Focus','Gate'],[['<b>1 · Baseline & listen</b><div class="muted">Q4 2026 – Q1 2027</div>','Score every period, finish 10 interviews + 8 feedback sessions, join communities, first conference submission, map batch 1','Baseline score map; batch 1 (6 periods) ≥ 80; backlog prioritised'],['<b>2 · Build & prove</b><div class="muted">Q2 – Q3 2027</div>','Map batch 2 and re-score, Builder dev cycles with a re-test, paper submitted, university collaboration','13 of 13 periods ≥ 80; round-2 testing passed; 1 university signed'],['<b>3 · Charge & package</b><div class="muted">Q4 2027 – 2028</div>','Builder paid launch, second conference, university package for students','Paying users; package pilot with the partner university']])}`)}</div>
- ${card(`<div class="sectionhead"><h2>Roadmap · Nov 2026 → 2028</h2><div class="actions"><select class="mini" onchange="rmFilter=this.value;render()">${[['all','Everything'],...LANES.map(l=>[l.id,l.name])].map(([k,l])=>`<option value="${k}" ${rmFilter===k?'selected':''}>${l}</option>`).join('')}</select>
-  <input class="field" id="rmt" style="width:210px" placeholder="New roadmap item"><select class="mini" id="rml">${LANES.map(l=>`<option value="${l.id}">${l.name}</option>`).join('')}</select><select class="mini" id="rmq">${QTR.map((q,i)=>`<option value="${i}">${q}</option>`).join('')}</select><select class="mini" id="rmg">${RM_OWNERS.map(o=>`<option>${o}</option>`).join('')}</select><button class="btn small" onclick="addRm()">+ Add</button></div></div>${board}<div class="note">Draft for discussion — dates and scope are proposals. Click an item title for its rationale, metric and Jira link.</div>`)}
- ${card(`<h2 style="margin-bottom:10px">Jira epics</h2>${E.length?table(['Epic','Issues','Done','Progress','Story points'],E.map(e=>[esc(e.n)+' <span class="muted">'+esc(e.k)+'</span>',e.t,e.d,`<div class="track" style="width:140px"><div class="fill" style="width:${Math.round(e.d/e.t*100)}%"></div></div>`,e.p?e.pd+'/'+e.p:'—'])):'<div class="mock" style="height:110px">No epics yet. Connect Jira, give issues a parent epic, then press ↻ Update.</div>'}`)}`}
+ ${testerFunnel()}`}
 /** Outreach statistics for the roadmap: one funnel image per channel: in list -> applied / contacted -> replied / accepted */
 function funnelSvg(title,stages){const W=170,H=28,G=4,top=Math.max(1,...stages.map(x=>x.n)),h=stages.length*(H+G),cols=['#3f78d8','#4e9bff','#5fd6b8','#7fd98a','#f1c477'];
  const wd=n=>Math.max(n?W*n/top:0,n?30:6);
@@ -1119,36 +1124,21 @@ function outreachCard(){const vis=a=>(a||[]).filter(x=>!x.hidden);
  const jnS=[{l:'In list',n:jn.length},{l:'Contacted',n:jn.filter(x=>jRank(x)>=1).length},{l:'Replied',n:jn.filter(x=>jRank(x)>=2).length},{l:'Agreed to interview',n:jn.filter(x=>jRank(x)>=3).length},{l:'Article published',n:jn.filter(x=>jRank(x)>=4).length}];
  const unS=[{l:'In list',n:un.length},{l:'Contacted',n:un.filter(x=>UC.includes(x.status)).length},{l:'In conversation',n:un.filter(x=>UR.includes(x.status)).length}];
  return card(`<div class="sectionhead"><h2>Outreach statistics</h2></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px">${funnelSvg('Funds & grants',ap(gr))}${funnelSvg('Conferences',ap(cf))}${funnelSvg('Communities',cmS)}${funnelSvg('Bloggers',blS)}${funnelSvg('Journalists',jnS)}${funnelSvg('Academic outreach',unS)}</div><div class="note"><b>In list</b> = tracked rows (hidden excluded) → <b>applied / contacted</b> (conferences, grants: applied = Yes; communities: Contacted or later; bloggers: Contacted or later; academic: by status, Contacted or later) → <b>accepted / replied</b> (accepted outcome; communities: Posted, Replied, Partnership or a logged response; bloggers: Replied, In talks, Collaboration or Declined; academic: status In conversation or Pilot; journalists: Contacted or later → Replied (or declined) → Agreed to interview → Article published = Yes).</div>`)}
-function rmItemHtml(x,i,l){const jp=jiraFor(x.jira),st=RM_ST[x.status]||RM_ST.idea;
- const K=x.lane==='builder'&&/^Finish 10 interviews/.test(x.title)?fbKpi():null;
- const prog=K?`<div class="track" style="margin-top:7px"><div class="fill" style="width:${K.pct}%"></div></div><div class="muted">Live from Testers tab: ${K.done}/${K.goal} feedback · ${K.iv} interviews</div>`:jp?`<div class="track" style="margin-top:7px"><div class="fill" style="width:${Math.round(jp.done/jp.total*100)}%"></div></div><div class="muted">Jira ${esc(x.jira)}: ${jp.done}/${jp.total} issues done</div>`:'';
- const more=rmOpen[i]?`<div class="muted" style="margin-top:7px"><i>Why:</i> ${esc(x.why)}<br><i>Metric:</i> ${esc(x.metric)}<br><label>Jira epic key / label <input class="inl" style="width:130px" value="${esc(x.jira)}" placeholder="e.g. HIS-12" onchange="S.roadmap[${i}].jira=this.value.trim();save();render()"></label></div>`:'';
- return `<div class="rmi" style="--c:${l.c}"><div style="display:flex;gap:6px;justify-content:space-between;align-items:flex-start"><b style="cursor:pointer" onclick="rmOpen[${i}]=!rmOpen[${i}];render()">${esc(x.title)}</b><button class="ibtn" title="Delete" onclick="delRow('roadmap',${i})">🗑</button></div>
- <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="status ${st[1]}" style="border:0;cursor:pointer" title="Click to change status" onclick="rmNext(${i})">${st[0]}</button>${x.owner?`<span class="tag">${esc(x.owner)}</span>`:''}</div>${prog}${more}</div>`}
-function rmBoard(){const R=S.roadmap,shown=x=>rmFilter==='all'||rmFilter===x.lane;
- const head='<div></div>'+QTR.map((q,i)=>`<div class="rmq">${q}${i===0?'<small>now</small>':''}</div>`).join('');
- const rows=LANES.map(l=>{let h=`<div class="rml" style="--c:${l.c}">${esc(l.name)}<small>${esc(l.sub)}</small></div>`;
-  QTR.forEach((_,q)=>{h+='<div class="rmc">'+R.map((x,i)=>[x,i]).filter(([x])=>x.lane===l.id&&+x.q===q&&shown(x)).map(([x,i])=>rmItemHtml(x,i,l)).join('')+'</div>'});return h}).join('');
- return `<div style="overflow:auto"><div class="rm">${head}${rows}</div></div>`}
-function rmNext(i){S.roadmap[i].status=RM_NEXT[S.roadmap[i].status]||'planned';save();render()}
-function addRm(){const t=document.getElementById('rmt').value.trim();if(!t)return;S.roadmap.push(rmItem(document.getElementById('rml').value,+document.getElementById('rmq').value,t,'planned',document.getElementById('rmg').value,'',''));save();render()}
-
-/* ---- Team performance (from Jira) ---- */
-function team(){const J=JI();
- if(!J.length)return `${jiraBar()}${card(`<div class="sectionhead"><h2>Team performance</h2><div class="actions">${updBtn('jira')}</div></div>${updInfo('jira')}<div class="mock">No Jira issues loaded yet. Connect Jira and press ↻ Update.</div>`)}`;
- const cut=dAgo(tpWin),t=todayS(),stale=dAgo(14),by={};
- J.forEach(i=>{const a=by[i.assignee]||(by[i.assignee]={n:i.assignee,open:0,prog:0,done:0,over:0,stale:0,pts:0,cyc:[]});
-  if(i.cat==='done'){if(i.resolved&&i.resolved>=cut){a.done++;a.pts+=i.points||0;if(i.created)a.cyc.push(dayDiff(i.created,i.resolved))}}
-  else{a.open++;if(i.cat==='indeterminate')a.prog++;if(i.due&&i.due<t)a.over++;if(i.updated&&i.updated<stale)a.stale++}});
- const A=Object.values(by).sort((a,b)=>b.done-a.done||b.open-a.open),all=A.reduce((s,a)=>({done:s.done+a.done,open:s.open+a.open,prog:s.prog+a.prog,over:s.over+a.over,cyc:s.cyc.concat(a.cyc)}),{done:0,open:0,prog:0,over:0,cyc:[]}),mc=median(all.cyc);
- const wk=Array(12).fill(0),cr=Array(12).fill(0);J.forEach(i=>{if(i.resolved){const w=Math.floor(dayDiff(i.resolved,t)/7);if(w>=0&&w<12)wk[11-w]++}if(i.created){const w=Math.floor(dayDiff(i.created,t)/7);if(w>=0&&w<12)cr[11-w]++}});
- const maxOpen=Math.max(1,...A.map(a=>a.open)),late=J.filter(i=>i.cat!=='done').sort((a,b)=>(a.updated||'').localeCompare(b.updated||'')).slice(0,10);
- return `${jiraBar()}<div class="stats five">${stat('Resolved · '+tpWin+'d',all.done,'issues done')}${stat('Open now',all.open,all.prog+' in progress')}${stat('Overdue',all.over,'open past due date',1)}${stat('Median cycle time',mc==null?'—':(mc<1?'<1':Math.round(mc))+' d','created → resolved')}${stat('Story points · '+tpWin+'d',A.reduce((s,a)=>s+a.pts,0)||'—','needs points field')}</div>
- ${card(`<div class="sectionhead"><h2>By person</h2><div class="actions"><select class="mini" onchange="tpWin=+this.value;render()">${[14,30,60,90].map(n=>`<option value="${n}" ${n===tpWin?'selected':''}>Last ${n} days</option>`).join('')}</select>${updBtn('jira')}</div></div>${updInfo('jira')}
- ${table(['Person','Resolved','Open','In progress','Overdue','Stale (>14d)','Median cycle','Points','Workload'],A.map(a=>{const m=median(a.cyc);return [`<b>${esc(a.n)}</b>`,a.done,a.open,a.prog,a.over?`<span class="trend warn">${a.over}</span>`:0,a.stale?`<span class="trend warn">${a.stale}</span>`:0,m==null?'—':Math.round(m)+' d',a.pts||'—',`<div class="track" style="width:120px"><div class="fill" style="width:${Math.round(a.open/maxOpen*100)}%"></div></div>`]}))}
- <div class="note">Throughput and cycle time only mean something if everyone updates Jira consistently. Use them for planning and spotting overload, not for ranking people.</div>`)}
- <div class="grid eq" style="margin-top:16px">${card(`<h2 style="margin-bottom:10px">Created vs resolved · 12 weeks</h2>${line([{d:cr,name:'Created'},{d:wk,name:'Resolved'}],150)}<div class="note">If “created” stays above “resolved”, the backlog is growing.</div>`)}
- ${card(`<h2 style="margin-bottom:10px">Oldest untouched open issues</h2>${table(['Issue','Assignee','Status','Updated','Due'],late.map(i=>[link(i.key,i.url)+'<div class="muted" style="max-width:240px">'+esc(i.summary)+'</div>',esc(i.assignee),esc(i.status),esc(i.updated),i.due?(i.due<t?`<span class="trend warn">${esc(i.due)}</span>`:esc(i.due)):'—']))}`)}</div>`}
+/* ---- Rivals: monthly feature review ---- */
+const RVF_ST=['New','Planned','Done','Skip'];
+let rvfMonth='';
+/** Writes out what is new at each rival into this month's list; the same text for the same rival is never added twice. */
+function collectFeatures(){const F=S.rvf||(S.rvf=[]),norm=t=>String(t||'').toLowerCase().replace(/\W+/g,' ').trim(),have=new Set(F.map(x=>norm(x.rival+' '+x.feature)));let n=0;
+ S.rivals.filter(r=>!r.hidden).forEach(r=>{const f=String(r.whatNew||'').trim();if(!f||/^(nothing( found)?|unverified)\.?$/i.test(f)||have.has(norm(r.name+' '+f)))return;
+  have.add(norm(r.name+' '+f));F.push({_id:uid(),month:ym(),rival:r.name,feature:f,take:r.take||'',status:'New'});n++});
+ rvfMonth=ym();save();render();alert(n?n+' new feature(s) written out for '+monthName(ym())+'.':'Nothing new since the last review. Press ↻ Update in the Rivals table first to re-check the sites.')}
+function addFeature(){const r=document.getElementById('rvfr').value.trim(),f=document.getElementById('rvff').value.trim();if(!f)return;(S.rvf=S.rvf||[]).push({_id:uid(),month:ym(),rival:r,feature:f,take:'',status:'New'});rvfMonth=ym();save();render()}
+function featureReview(){const F=S.rvf||[],months=[...new Set([ym(),...F.map(x=>x.month)])].sort().reverse(),m=months.includes(rvfMonth)?rvfMonth:ym();
+ const rows=[...F.keys()].filter(i=>F[i].month===m).map(i=>{const x=F[i];return [`<b>${esc(x.rival||'—')}</b>`,`<span style="display:block;max-width:360px">${esc(x.feature)}</span>`,`<textarea class="inl" style="width:240px;height:56px" onchange="S.rvf[${i}].take=this.value;save()">${esc(x.take||'')}</textarea>`,sel(RVF_ST,x.status,`setF('rvf',${i},'status',this.value)`),`<button class="ibtn" title="Delete row" onclick="delRow('rvf',${i})">🗑</button>`]});
+ return card(`<div class="sectionhead"><h2>New features · monthly review</h2><div class="actions"><select class="mini" onchange="rvfMonth=this.value;render()">${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${monthName(x)}</option>`).join('')}</select><button class="btn small" onclick="collectFeatures()">Write out new features</button></div></div>
+ <div class="actions" style="margin-bottom:12px"><input class="field" id="rvfr" style="width:170px" placeholder="Rival"><input class="field" id="rvff" style="width:320px" placeholder="New feature seen"><button class="btn small" onclick="addFeature()">+ Add</button></div>
+ ${rows.length?table(['Rival','New feature','What we can take','Decision',''],rows):'<div class="mock" style="height:80px">No features written out for '+monthName(m)+' yet.</div>'}
+ <div class="note">Once a month: press <b>↻ Update</b> in the Rivals table, then <b>Write out new features</b>, then set a decision for each. <b>Planned</b> and <b>Done</b> show on the Roadmap.</div>`)}
 
 /* ---- Rivals ---- */
 const vclass=v=>GOOD.test(v)?'green':/^(behind|unproven)$/i.test(v)?'red':'amber';
@@ -1159,6 +1149,8 @@ function rivals(){const R=S.rivals,D=S.rivalDirs,idx=[...R.keys()].filter(i=>vis
  const mq=M.map((x,i)=>{const n=(k)=>`<input class="inl" type="number" step="0.1" style="width:62px" value="${esc(x[k])}" onchange="S.mapq[${i}].${k}=+this.value;save();render()">`,dl=(x.ours-x.rivals);
   return [`<b>${esc(x.region)}</b> <span class="muted">${esc(x.year)}</span><div class="muted">${esc(x.date||'')}</div>`,n('ours'),n('rivals'),`<b style="color:${dl>=0?'#70e0b7':'#f08a8a'}">${dl>=0?'+':''}${dl.toFixed(1)}</b>`,n('countryOurs')+' / '+n('countryRivals'),n('borderOurs')+' / '+n('borderRivals'),esc(x.best||'—'),esc(x.wrong||'—'),`<textarea class="inl" style="width:200px;height:56px" onchange="S.mapq[${i}].note=this.value;save()">${esc(x.note||'')}</textarea>`,`<button class="ibtn" title="Delete row" onclick="delRow('mapq',${i})">🗑</button>`]});
  return `<div class="stats">${stat('Rivals tracked',vis.length,vis.filter(x=>x.isNew).length+' new from search')}${stat('Where we lead',good.length,'of '+D.length+' directions & claims')}${stat('Where we trail / unproven',bad.length,'needs work',1)}${stat('Map quality vs rivals',M.length?(avg('ours')-avg('rivals')>=0?'+':'')+(avg('ours')-avg('rivals')).toFixed(1):'—',M.length+' benchmark maps · overall score')}</div>
+ ${featureReview()}
+ <div style="height:16px"></div>
  ${card(`<div class="sectionhead"><h2>Rivals</h2><div class="actions">${updBtn('rivals')}<button class="btn secondary small" onclick="dedupe('rivals')" title="Find the same rival listed twice and hide the copies">Find duplicates</button><select class="mini" onchange="rivalFilter=this.value;render()">${['All','New','Hidden'].map(x=>`<option ${x===rivalFilter?'selected':''}>${x}</option>`).join('')}</select><input class="field" id="rvn" style="width:170px" placeholder="Rival name"><input class="field" id="rvu" style="width:190px" placeholder="https://…"><button class="btn small" onclick="addRival()">+ Add</button></div></div>${updInfo('rivals')}
  ${idx.length?table([th('rivals','name','Rival'),'Map or globe?','Their market','What’s new','What we can take','Historica vs them',th('rivals','lastChecked','Checked'),''],idx.map(i=>{const x=R[i];return [(x.link&&x.link!=='#'?`<a href="${esc(x.link)}" target="_blank" rel="noopener"><b>${esc(x.name)}</b></a>`:`<b>${esc(x.name)}</b> <span class="tag">no link</span>`)+newTag('rivals',i,x)+(x.link&&x.link!=='#'?'':`<div><input class="inl" placeholder="add URL" style="width:140px;margin-top:4px" onchange="S.rivals[${i}].link=this.value.trim();save();render()"></div>`),sel(RKIND,x.kind||'',`setF('rivals',${i},'kind',this.value)`),txt(i,'market'),txt(i,'whatNew'),txt(i,'take'),`<div class="muted" style="max-width:200px"><span style="color:#70e0b7">＋</span> ${esc(x.better||'—')}<br><span style="color:#f08a8a">－</span> ${esc(x.worse||'—')}</div>`,esc(x.lastChecked||'—'),`${rowActs('rivals',i)}`]})):'<div class="mock">No rivals yet. Press ↻ Update to run the Rivals analysis service, or add one manually.</div>'}
  <div class="note">The <b>Rivals analysis</b> service re-checks each known rival (refreshing <i>What’s new</i> and <i>Checked</i>, never overwriting your other edits) and looks for new ones. Seeded from the Oct 2026 competitive reports in <code>_DOCS/rivals</code>. Verify anything important on the rival’s site — AI search can be wrong.</div>`)}
@@ -1184,7 +1176,7 @@ function importMapq(inp){const files=[...inp.files];let ok=0,bad=[],left=files.l
 
 const VIEWS={analytics,progress,testers,conferences,grants,academia,communities,bloggers,journalists,rivals,templates};
 function go(p){page=p;render();window.scrollTo(0,0);if(p==='analytics')refreshFromServer().catch(()=>{})} // opening Analytics re-reads the saved data (testers edited elsewhere show up)
-function render(){const nh=a=>(a||[]).filter(x=>!x.hidden).length,cnt={testers:S.testers.length,conferences:nh(S.confs),grants:nh(S.grants),academia:nh(S.unis),communities:nh(S.comms),bloggers:nh(S.bloggers),journalists:nh(S.journalists),services:[...S.grants,...S.confs,...S.comms,...S.rivals,...S.journalists].filter(x=>x.isNew&&!x.hidden).length,rivals:nh(S.rivals),progress:S.roadmap.filter(x=>x.status==='progress').length};
+function render(){const nh=a=>(a||[]).filter(x=>!x.hidden).length,cnt={testers:S.testers.length,conferences:nh(S.confs),grants:nh(S.grants),academia:nh(S.unis),communities:nh(S.comms),bloggers:nh(S.bloggers),journalists:nh(S.journalists),services:[...S.grants,...S.confs,...S.comms,...S.rivals,...S.journalists].filter(x=>x.isNew&&!x.hidden).length,rivals:nh(S.rivals),progress:jiraEpics().epics.filter(e=>epicCol(e)===0).length};
  document.getElementById('nav').innerHTML=PAGES.map(([id,ic,l])=>`<button class="nav ${page===id?'active':''}" onclick="go('${id}')"><b>${ic}</b><span class="t">${l}</span>${cnt[id]?`<span class="cnt">${cnt[id]}</span>`:''}</button>`).join('');
  const [e,t,s]=META[page];document.getElementById('eyebrow').textContent=e;document.getElementById('title').textContent=t;document.getElementById('subtitle').textContent=s;
  document.getElementById('content').innerHTML=VIEWS[page]();if(page==='templates')refreshTpl();enableResize();enableSort();bgLoad()}
