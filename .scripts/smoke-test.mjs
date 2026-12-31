@@ -167,6 +167,19 @@ assert.equal(jr.json.key, 'DEV-99', JSON.stringify(jr.json)); assert.equal(jr.js
 const made = calls.find((c) => c.path === 'issue').body.fields;
 assert.deepEqual([made.parent.key, made.assignee.accountId, made.issuetype.id], ['DEV-7', 'a1', '11']);
 assert.deepEqual(calls.at(-1).body, { transition: { id: '31' } });
+// the board column "Research" holds a status with another name
+const plain = globalThis.fetch; let moved = null;
+globalThis.fetch = async (url, o) => {
+  if (url.endsWith('/transitions') && o.body) moved = JSON.parse(o.body);
+  const ok = (json) => ({ ok: true, status: 200, json: async () => json });
+  if (url.includes('/agile/1.0/board?')) return ok({ values: [{ id: 2 }] });
+  if (url.includes('/agile/1.0/board/2/configuration')) return ok({ columnConfig: { columns: [{ name: 'Research', statuses: [{ id: '10042' }] }] } });
+  if (url.endsWith('/transitions') && !o.body) return ok({ transitions: [{ id: '41', name: 'Investigate', to: { id: '10042', name: 'Investigate' } }] });
+  return plain(url, o);
+};
+jr = await call('jira', { method: 'POST', headers: auth, body: { task: { summary: 'Geacron: tours' } } });
+assert.equal(jr.json.warning, '', JSON.stringify(jr.json));
+assert.deepEqual(moved, { transition: { id: '41' } });
 globalThis.fetch = realFetch;
 for (const k of ['JIRA_BASE_URL', 'JIRA_EMAIL', 'JIRA_API_TOKEN']) delete process.env[k];
 

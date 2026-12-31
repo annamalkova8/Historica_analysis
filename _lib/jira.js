@@ -102,6 +102,19 @@ async function jiraApi(path, body) {
   return j;
 }
 
+/** Ids of the statuses behind a board column of that name: a column "Research" may hold a status called something else. */
+async function columnStatuses(project, column) {
+  try {
+    const auth = 'Basic ' + Buffer.from(`${process.env.JIRA_EMAIL}:${process.env.JIRA_API_TOKEN}`).toString('base64');
+    const get = async (path) => (await fetch(`${base()}/rest/agile/1.0/${path}`, { headers: { authorization: auth, accept: 'application/json' } })).json();
+    for (const b of (await get(`board?projectKeyOrId=${encodeURIComponent(project)}`)).values || []) {
+      const col = ((await get(`board/${b.id}/configuration`)).columnConfig?.columns || []).find((c) => String(c.name).trim().toLowerCase() === column);
+      if (col) return col.statuses.map((s) => String(s.id));
+    }
+  } catch { /* no board access: the status name is still tried */ }
+  return [];
+}
+
 /** Env (all optional): JIRA_HUB_EPIC (epic key), JIRA_ASSIGNEE (display name), JIRA_RESEARCH_STATUS. */
 export async function createTask({ summary, description }) {
   if (!(base() && process.env.JIRA_EMAIL && process.env.JIRA_API_TOKEN)) throw new Error('Jira is not configured (set JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN in Vercel)');
@@ -138,7 +151,11 @@ export async function createTask({ summary, description }) {
   const column = String(process.env.JIRA_RESEARCH_STATUS || 'Research').trim().toLowerCase();
   try {
     const list = (await jiraApi(`issue/${key}/transitions`)).transitions || [];
-    const move = list.find((t) => [t.to?.name, t.name].some((n) => String(n).toLowerCase() === column));
+    let move = list.find((t) => [t.to?.name, t.name].some((n) => String(n).toLowerCase() === column));
+    if (!move) {
+      const ids = await columnStatuses(project, column);
+      move = list.find((t) => ids.includes(String(t.to?.id)));
+    }
     if (move) await jiraApi(`issue/${key}/transitions`, { transition: { id: move.id } });
     else out.warning = `${key} was created, but it could not be moved to "${column}". Available: ${list.map((t) => t.to?.name || t.name).join(', ') || 'none'}. Move it by hand or set JIRA_RESEARCH_STATUS.`;
   } catch (e) {

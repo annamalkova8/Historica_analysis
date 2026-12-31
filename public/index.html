@@ -1149,11 +1149,11 @@ async function takeToTasks(id){const x=(S.rvf||[]).find(f=>f._id===id);if(!x||x.
  if(!confirm('Create a Jira task for Anna Malkova (epic Хаб, column Research)?\n\n'+x.rival+': '+x.feature))return;
  taking.add(id);render();
  try{const r=await api('/api/jira',{method:'POST',body:{task:{summary:x.rival+': '+x.feature,description:['Rival: '+x.rival,'New feature: '+x.feature,x.take?'What we can take: '+x.take:''].filter(Boolean).join('\n')}}});
-  const row=(S.rvf||[]).find(f=>f._id===id);if(row){row.jiraKey=r.key;row.jiraUrl=r.url;row.status='In Jira';save()}
+  const row=(S.rvf||[]).find(f=>f._id===id);if(row){row.jiraKey=r.key;row.jiraUrl=r.url;row.status='In Jira';row.jiraNote=r.warning||'';save()}
   if(r.warning)alert(r.warning)}
  catch(e){if(e.message!=='login')alert('Could not create the task: '+e.message)}
  taking.delete(id);render()}
-const taskCell=x=>x.jiraKey?link(x.jiraKey,x.jiraUrl):`<button class="btn small" style="white-space:nowrap" ${taking.has(x._id)?'disabled':''} onclick="takeToTasks('${x._id}')">${taking.has(x._id)?'Creating…':'Take to tasks'}</button>`;
+const taskCell=x=>x.jiraKey?link(x.jiraKey,x.jiraUrl)+(x.jiraNote?`<div class="trend warn" style="max-width:240px">${esc(x.jiraNote)}</div>`:''):`<button class="btn small" style="white-space:nowrap" ${taking.has(x._id)?'disabled':''} onclick="takeToTasks('${x._id}')">${taking.has(x._id)?'Creating…':'Take to tasks'}</button>`;
 function featureReview(){const F=S.rvf||[],months=[...new Set([ym(),...F.map(x=>x.month)])].sort().reverse(),m=months.includes(rvfMonth)?rvfMonth:ym();
  const rows=[...F.keys()].filter(i=>F[i].month===m).map(i=>{const x=F[i];return [`<b>${esc(x.rival||'—')}</b>`,`<span style="display:block;max-width:360px">${esc(x.feature)}</span>`,`<textarea class="inl" style="width:240px;height:56px" onchange="S.rvf[${i}].take=this.value;save()">${esc(x.take||'')}</textarea>`,sel(RVF_ST,x.status,`setF('rvf',${i},'status',this.value)`),taskCell(x),`<button class="ibtn" title="Delete row" onclick="delRow('rvf',${i})">🗑</button>`]});
  return card(`<div class="sectionhead"><h2>New features · monthly review</h2><div class="actions"><select class="mini" onchange="rvfMonth=this.value;render()">${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${monthName(x)}</option>`).join('')}</select><button class="btn small" onclick="collectFeatures()">Write out new features</button></div></div>
